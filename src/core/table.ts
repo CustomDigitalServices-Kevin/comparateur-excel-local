@@ -1,0 +1,109 @@
+import { fromSerial, kindOf } from "./formats";
+import { type Cell, CompareError, type Grid, type Row } from "./model";
+
+export interface Column {
+  name: string;
+  /** Position in the cells of a row. */
+  index: number;
+}
+
+export interface Table {
+  headerLine: number;
+  columns: Column[];
+  /** Rows below the header, without the blank ones. */
+  rows: Row[];
+  blankRows: number;
+  /** Letters of the columns that hold values below an empty header. They are not compared. */
+  unnamed: string[];
+  /** Header names found several times. The next ones get a number. */
+  repeated: string[];
+}
+
+export interface Pair {
+  name: string;
+  old: number;
+  new: number;
+}
+
+export interface Pairing {
+  shared: Pair[];
+  removed: Column[];
+  added: Column[];
+}
+
+export function columnLetter(index: number) {
+  let letters = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+  }
+  return letters;
+}
+
+function headerText(cell: Cell | undefined) {
+  if (!cell) return "";
+  if (cell.t === "n" && ["date", "datetime"].includes(kindOf(cell.z))) {
+    const time = fromSerial(cell.v);
+    if (time !== null) return new Date(time).toISOString().slice(0, 10);
+  }
+  return String(cell.v).normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+const filled = (row: Row) => row.cells.filter((cell) => cell !== null && cell.v !== "").length;
+
+/** The first row that is nearly as wide as the widest of the first ones: titles are narrower. */
+export function guessHeader(rows: Row[]) {
+  const first = rows.filter(filled).slice(0, 20);
+  const widest = Math.max(0, ...first.map(filled));
+  return (first.find((row) => filled(row) >= widest * 0.8) ?? first[0])?.line ?? 1;
+}
+
+function uniqueName(name: string, used: Set<string>) {
+  let unique = name;
+  for (let n = 2; used.has(unique.toLowerCase()); n++) unique = `${name} (${String(n)})`;
+  used.add(unique.toLowerCase());
+  return unique;
+}
+
+export function buildTable(grid: Grid, headerLine = guessHeader(grid.rows)): Table {
+  const start = grid.rows.findIndex((row) => row.line === headerLine);
+  const header = grid.rows[start];
+  if (!header || !filled(header)) throw new CompareError("header", [String(headerLine)]);
+  const below = grid.rows.slice(start + 1);
+  const rows = below.filter(filled);
+  const table: Table = {
+    headerLine,
+    columns: [],
+    rows,
+    blankRows: below.length - rows.length,
+    unnamed: [],
+    repeated: [],
+  };
+  const used = new Set<string>();
+  for (let index = 0; index < grid.width; index++) {
+    const text = headerText(header.cells[index]);
+    if (!text) {
+      const holds = rows.some(({ cells }) => cells[index] != null);
+      if (holds) table.unnamed.push(columnLetter(grid.firstColumn + index));
+      continue;
+    }
+    const name = uniqueName(text, used);
+    if (name !== text) table.repeated.push(text);
+    table.columns.push({ name, index });
+  }
+  return table;
+}
+
+/** Pair the columns by header name, whatever their order, case or outer spaces. */
+export function pairColumns(old: Table, next: Table): Pairing {
+  const names = new Map(old.columns.map((column) => [column.name.toLowerCase(), column]));
+  const pairing: Pairing = { shared: [], removed: [], added: [] };
+  for (const column of next.columns) {
+    const key = column.name.toLowerCase();
+    const match = names.get(key);
+    if (match) pairing.shared.push({ name: column.name, old: match.index, new: column.index });
+    else pairing.added.push(column);
+    names.delete(key);
+  }
+  pairing.removed = [...names.values()];
+  return pairing;
+}

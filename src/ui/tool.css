@@ -1,0 +1,251 @@
+.files {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+/* The shared style of a group is a flex row. */
+div.file {
+  display: block;
+  min-width: 0;
+  padding: 1rem;
+  background: #fbfffd;
+  border: 2px dashed #669788;
+  border-radius: 0.7rem;
+}
+div.file.filled {
+  background: white;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+}
+div.file.drag {
+  background: var(--mint);
+  border-color: var(--accent);
+}
+.file-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.file p {
+  margin-block: 0.6rem 0;
+}
+.file .file-name {
+  margin-bottom: 0.6rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.file .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+.key {
+  display: flex;
+  align-items: end;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.rules {
+  margin-top: 1.2rem;
+}
+.rules legend {
+  padding: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rules p {
+  margin-top: 0;
+  padding-left: 1.85rem;
+  font-size: 0.925rem;
+}
+.filters b {
+  margin-left: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+p.columns {
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid #154bcc;
+  background: #f1f6fa;
+  color: var(--ink);
+}
+.cards {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+}
+.cards thead th {
+  position: static;
+  border-top: 0;
+}
+.cards th,
+.cards td {
+  vertical-align: top;
+}
+.cards .wide {
+  width: 60%;
+  max-width: none;
+}
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #152e37;
+  background: #dfe7ea;
+}
+.badge.modified {
+  background: #ffeb9c;
+}
+.badge.added {
+  background: #c6efce;
+}
+.badge.removed {
+  background: #ffc7ce;
+}
+.lines {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+}
+.changes {
+  display: grid;
+  gap: 0.35rem;
+}
+.change {
+  display: grid;
+  grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr);
+  gap: 0.2rem 0.8rem;
+  align-items: baseline;
+}
+.change dt {
+  color: var(--muted);
+}
+.change dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.5rem;
+  min-width: 0;
+  font-weight: 500;
+}
+.change i {
+  color: var(--muted);
+  font-weight: 400;
+}
+del,
+ins {
+  min-width: 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.3rem;
+  color: #152e37;
+  text-decoration: none;
+}
+del {
+  background: #fce4d6;
+}
+ins {
+  background: #ffeb9c;
+}
+del i,
+ins i,
+del small,
+ins small {
+  color: #3c4d55;
+}
+.pager {
+  margin-top: 1rem;
+}
+.conflicts {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.conflicts li {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid #a34a00;
+  border-radius: 0.55rem;
+}
+.conflicts dl {
+  display: grid;
+  gap: 0.4rem 1.5rem;
+  margin-top: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.saved {
+  font-weight: 600;
+  color: var(--accent);
+}
+@media (max-width: 40rem) {
+  /* Each table row becomes a card, nothing scrolls sideways. */
+  .cards,
+  .cards tbody,
+  .cards tr,
+  .cards tbody th,
+  .cards td {
+    display: block;
+    max-width: none;
+    min-width: 0;
+  }
+  .cards {
+    border: 0;
+  }
+  .cards thead {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .cards tr {
+    margin-bottom: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+  }
+  .cards tbody tr:nth-child(even) {
+    background: white;
+  }
+  .cards tbody th {
+    border-top: 0;
+    font-size: 1.1rem;
+  }
+  .cards td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.45rem;
+  }
+  .cards td::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+  .cards .wide {
+    display: block;
+    width: auto;
+    padding-bottom: 0.8rem;
+  }
+  .cards .wide::before {
+    content: none;
+  }
+  .cards .lines {
+    text-align: right;
+  }
+  .change {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .change + .change {
+    padding-top: 0.35rem;
+  }
+}

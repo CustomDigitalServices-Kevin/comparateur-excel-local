@@ -1,0 +1,52 @@
+import { fromSerial, kindOf } from "../core/formats";
+import type { Cell } from "../core/model";
+import type { Language } from "../i18n/language";
+
+function clock(value: number, elapsed: boolean) {
+  const total = Math.round(Math.abs(value) * 86_400);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const hours = Math.floor(total / 3600);
+  const seconds = total % 60;
+  const text = `${pad(elapsed ? hours : hours % 24)}:${pad(Math.floor(total / 60) % 60)}`;
+  return (value < 0 ? "-" : "") + text + (seconds ? ":" + pad(seconds) : "");
+}
+
+function numberText(value: number, format: string | undefined, language: Language) {
+  const locale = language === "fr" ? "fr-FR" : "en-US";
+  const kind = kindOf(format);
+  if (kind === "time" || kind === "duration") return clock(value, kind === "duration");
+  if (kind === "date" || kind === "datetime") {
+    const time = fromSerial(value);
+    if (time !== null) {
+      const date = new Date(time).toLocaleDateString(locale, {
+        timeZone: "UTC",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+      return kind === "date" && Number.isInteger(value)
+        ? date
+        : date + " " + clock(value % 1, false);
+    }
+  }
+  return value.toLocaleString(locale, {
+    maximumSignificantDigits: 15,
+    ...(kind === "percent" ? { style: "percent" } : {}),
+  });
+}
+
+/** Text of a cell for a reader, or an empty string. */
+export function show(cell: Cell, language: Language) {
+  if (!cell) return "";
+  if (cell.t === "n") return numberText(cell.v, cell.z, language);
+  if (cell.t === "b") {
+    if (language === "fr") return cell.v ? "VRAI" : "FAUX";
+    return cell.v ? "TRUE" : "FALSE";
+  }
+  return cell.v;
+}
+
+/** Outer spaces are invisible, so they get a sign. */
+export function revealSpaces(text: string) {
+  return text.replace(/^\s+|\s+$/gu, (spaces) => "␣".repeat(spaces.length));
+}

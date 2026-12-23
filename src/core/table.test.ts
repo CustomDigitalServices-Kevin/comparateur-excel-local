@@ -1,0 +1,73 @@
+import { expect, test } from "vitest";
+import { toGrid, toTable } from "../test/tables";
+import { buildTable, columnLetter, pairColumns } from "./table";
+
+test("names the columns as Excel does", () => {
+  expect([0, 25, 26, 701, 702, 16383].map(columnLetter)).toEqual([
+    "A",
+    "Z",
+    "AA",
+    "ZZ",
+    "AAA",
+    "XFD",
+  ]);
+});
+
+test("skips a title above the header and counts the blank rows", () => {
+  const table = toTable([
+    ["Price list 2026"],
+    [null],
+    ["Ref", "Name", "Price"],
+    ["A", "Screw", 1],
+    [null, "", null],
+    ["B", null, 2],
+  ]);
+  expect(table.headerLine).toBe(3);
+  expect(table.rows.map(({ line }) => line)).toEqual([4, 6]);
+  expect(table.blankRows).toBe(1);
+});
+
+test("obeys the chosen header row and refuses a blank one", () => {
+  const grid = toGrid([["a", "b"], [null], ["c", "d"]]);
+  expect(buildTable(grid, 3).columns.map(({ name }) => name)).toEqual(["c", "d"]);
+  for (const line of [2, 9]) expect(() => buildTable(grid, line)).toThrow("header");
+  expect(() => buildTable({ ...grid, rows: [] })).toThrow("header");
+});
+
+test("reports columns without a header and numbers repeated names", () => {
+  const table = toTable([
+    ["Ref", "Price", null, "Price", "Price (2)", null, 2026],
+    ["A", 1, "note", 2, 3, null, 4],
+  ]);
+  expect(table.columns.map(({ name }) => name)).toEqual([
+    "Ref",
+    "Price",
+    "Price (2)",
+    "Price (2) (2)",
+    "2026",
+  ]);
+  expect(table.unnamed).toEqual(["C"]);
+  expect(table.repeated).toEqual(["Price", "Price (2)"]);
+});
+
+test("writes a date header in full", () => {
+  const grid = toGrid([["Ref", null, null]]);
+  const row = grid.rows[0];
+  if (!row) throw new Error("Missing row");
+  row.cells[1] = { t: "n", v: 46016, z: "mmm-yy" };
+  row.cells[2] = { t: "n", v: 60, z: "m/d/yy" };
+  expect(buildTable(grid, 1).columns.map(({ name }) => name)).toEqual(["Ref", "2025-12-25", "60"]);
+});
+
+test("pairs columns by name whatever their order, case and spaces", () => {
+  const old = toTable([["Ref", "Unit  price", "Old"]]);
+  const next = toTable([["New", " unit price ", "REF"]]);
+  expect(pairColumns(old, next)).toEqual({
+    shared: [
+      { name: "unit price", old: 1, new: 1 },
+      { name: "REF", old: 0, new: 2 },
+    ],
+    removed: [{ name: "Old", index: 2 }],
+    added: [{ name: "New", index: 0 }],
+  });
+});
