@@ -44,6 +44,8 @@ interdit les connexions réseau. Seule la langue de l'interface est mémorisée,
 - Une formule enregistrée sans résultat est lue comme vide, avec un avertissement.
 - Une version « 1.10 » égale « 1.1 » tant que les nombres en texte sont lus : décochez alors l'option.
   Un montant en texte avec une devise ou un pourcentage reste un texte.
+- Entre un classeur et un CSV, `VRAI` ou `true` en texte diffère du booléen d'Excel, et `08:30` en texte diffère
+  d'une heure Excel : ces cellules apparaissent comme modifiées.
 - L'encodage et le séparateur d'un CSV sont devinés. Une première ligne `sep=;` impose le séparateur.
 - Un texte de plus de 32 767 caractères est coupé dans l'export et marqué `[...]`. Le résumé et la page disent où.
 - Dans l'export, les dates prennent le format court de votre Excel. Un texte qui commence par `=`, `+`,
@@ -91,6 +93,8 @@ Only the interface language is stored, in `localStorage`.
 - A formula saved without a result is read as empty, with a warning.
 - Version "1.10" equals "1.1" while numbers stored as text are read: clear that option. A text amount with
   a currency or a percent sign stays text.
+- Between a workbook and a CSV, `TRUE` stored as text differs from an Excel boolean, and `08:30` stored as text
+  differs from an Excel time: these cells show as modified.
 - The encoding and separator of a CSV are guessed. A first line `sep=;` sets the separator.
 - A text above 32,767 characters is cut in the export and marked `[...]`. The summary and the page tell where.
 - Exported dates use the short format of your Excel. A text that starts with `=`, `+`, `-`, `@` or a digit
