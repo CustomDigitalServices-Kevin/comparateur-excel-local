@@ -1,5 +1,5 @@
 import { limits } from "../limits";
-import { type Cell, CompareError } from "../model";
+import type { Cell } from "../model";
 import { columnLetter } from "../table";
 import { escapeXml, type Fill, type Styles } from "./styles";
 
@@ -29,6 +29,16 @@ export function needsQuote(text: string) {
   return /^[=+\-@＝＋－＠\t\r\n\d]/u.test(text);
 }
 
+const mark = " [...]";
+export const isTooLong = (cell: Cell) => cell?.t === "s" && cell.v.length > limits.characters;
+
+/** Excel refuses a cell above 32,767 characters: the end is cut and marked. */
+function shorten(text: string) {
+  if (text.length <= limits.characters) return text;
+  // Never keep half of a character written as a surrogate pair.
+  return text.slice(0, limits.characters - mark.length).replace(/[\ud800-\udbff]$/, "") + mark;
+}
+
 /** XML refuses control characters: the format writes them as _xHHHH_. */
 function encodeText(text: string) {
   const safe = text
@@ -51,8 +61,7 @@ function cellXml({ cell, fill = "none", bold = false }: OutputCell, ref: string,
   }
   if (cell.t === "b") return `${open(' t="b"')}><v>${cell.v ? "1" : "0"}</v></c>`;
   if (cell.t === "e" && errors.test(cell.v)) return `${open(' t="e"')}><v>${cell.v}</v></c>`;
-  const text = String(cell.v);
-  if (text.length > limits.characters) throw new CompareError("longCells", [ref]);
+  const text = shorten(String(cell.v));
   const start = open(' t="inlineStr"', undefined, needsQuote(text));
   return `${start}><is><t xml:space="preserve">${encodeText(text)}</t></is></c>`;
 }

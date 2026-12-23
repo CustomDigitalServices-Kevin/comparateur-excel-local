@@ -153,9 +153,17 @@ test("exports the compared tables, and refuses to work before a comparison", asy
   await send({ type: "open", side: "old", file: files.old }, "side");
   await send({ type: "open", side: "new", file: files.new }, "side");
   await send({ type: "compare", keys: [0], options }, "report");
-  const { name, data } = await send({ type: "export", texts }, "download");
+  const { name, data, cut } = await send({ type: "export", texts }, "download");
+  expect(cut).toBeNull();
   expect(name).toBe("comparaison-b.xlsx");
   expect((await readFile(await data.arrayBuffer())).sheets).toHaveLength(4);
+  const long = new File(["Ref;X\nA;" + "x".repeat(40_000)], "a.csv");
+  await send({ type: "open", side: "old", file: long }, "side");
+  await send({ type: "open", side: "new", file: new File(["Ref;X\nA;y"], "b.csv") }, "side");
+  await send({ type: "compare", keys: [0], options }, "report");
+  expect((await send({ type: "export", texts }, "download")).cut).toBe(
+    "1 : Ancien fichier, ligne 2, X",
+  );
 });
 
 test("names the cause of an unreadable file", async () => {

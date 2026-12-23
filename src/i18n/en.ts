@@ -98,6 +98,7 @@ export const en: Dictionary<typeof fr> = {
     button: "Download the XLSX workbook",
     file: "comparison",
     saved: "Workbook downloaded: {name}",
+    cut: "Some texts exceed the 32,767 characters of an Excel cell. They are cut in the workbook and marked [...]. {list}",
     rule: "{name}: {value}",
     yes: "yes",
     no: "no",
@@ -142,6 +143,8 @@ export const en: Dictionary<typeof fr> = {
     legendOld: "Old value",
     legendNew: "New value",
     truncated: "List cut at the Excel limit. The comparison sheet is complete.",
+    cutTexts: "Cut texts, marked [...]",
+    line: "row",
   },
   busy: "Working...",
   errors: {
@@ -168,7 +171,5 @@ export const en: Dictionary<typeof fr> = {
     worker: "The comparison engine stopped. Reload the page.",
     internal: "An internal error stopped the operation. Reload the page.",
     tooLarge: "The result exceeds the dimensions of an Excel sheet. Split the files.",
-    longCells:
-      "A text is longer than the 32,767 characters of an Excel cell. Shorten it in the source file.",
   },
 };

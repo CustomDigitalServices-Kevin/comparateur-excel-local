@@ -12,7 +12,7 @@ import "./tool.css";
 export function Tool() {
   const { t } = useLocale();
   const compare = useCompare();
-  const { pairing, report, error, busy, saved } = compare;
+  const { pairing, report, error, busy, saved, cut } = compare;
   return (
     <>
       <FilePanel compare={compare} />
@@ -32,6 +32,11 @@ export function Tool() {
       <div role="status" className="live" data-testid="status" data-busy={busy}>
         {busy && <span className="status working">{t.busy}</span>}
         {!busy && saved && <p className="saved">{fill(t.exports.saved, { name: saved })}</p>}
+        {!busy && cut && (
+          <p className="warning" data-testid="cut">
+            {fill(t.exports.cut, { list: cut })}
+          </p>
+        )}
       </div>
     </>
   );

@@ -28,6 +28,8 @@ interface View {
   error: Failure | null;
   /** Name of the last downloaded workbook. */
   saved: string | null;
+  /** Texts cut in that workbook. */
+  cut: string | null;
 }
 
 const initial: View = {
@@ -40,6 +42,7 @@ const initial: View = {
   report: null,
   error: null,
   saved: null,
+  cut: null,
 };
 
 function receive(view: View, data: Response): View {
@@ -53,7 +56,7 @@ function receive(view: View, data: Response): View {
     case "page":
       return view.report ? { ...view, report: { ...view.report, page: data.page } } : view;
     case "download":
-      return { ...view, saved: data.name };
+      return { ...view, saved: data.name, cut: data.cut };
     case "error":
       return { ...view, error: data.failure };
   }
@@ -99,7 +102,7 @@ function useRequests() {
     if (body.type !== "page" && body.type !== "export") lastChange.current = last.current;
     if (body.type === "compare") options.current = body.options;
     worker.current?.postMessage({ ...body, id: last.current });
-    update((old) => ({ ...old, busy: true, saved: null, error: null, ...change }));
+    update((old) => ({ ...old, busy: true, saved: null, cut: null, error: null, ...change }));
   }
 
   function onData(data: Response) {

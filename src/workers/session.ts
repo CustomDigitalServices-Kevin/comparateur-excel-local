@@ -1,5 +1,5 @@
 import { compareTables, suggestKey } from "../core/compare";
-import { writeReport } from "../core/export/report";
+import { cutTexts, writeReport } from "../core/export/report";
 import { limits } from "../core/limits";
 import { CompareError, type Grid, type Side } from "../core/model";
 import { readFile } from "../core/read";
@@ -123,8 +123,9 @@ class Session {
 
   private async save(result: Result, texts: ExportTexts): Promise<Reply> {
     const { comparison, pairing, keys } = result;
-    const data = await writeReport({ comparison, pairing, keys, ...texts });
-    return { type: "download", name: texts.name + ".xlsx", data };
+    const input = { comparison, pairing, keys, ...texts };
+    const data = await writeReport(input);
+    return { type: "download", name: texts.name + ".xlsx", data, cut: cutTexts(input) };
   }
 
   private handle(request: Request): Reply | Promise<Reply> {

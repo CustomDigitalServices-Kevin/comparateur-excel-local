@@ -112,6 +112,6 @@ export type Response = { id: number } & (
   | { type: "side"; side: Side; info: SideInfo; pairing: PairingInfo | null }
   | { type: "report"; report: Report }
   | { type: "page"; page: Page }
-  | { type: "download"; name: string; data: Blob }
+  | { type: "download"; name: string; data: Blob; cut: string | null }
   | { type: "error"; failure: Failure }
 );

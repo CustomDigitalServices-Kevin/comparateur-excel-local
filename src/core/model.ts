@@ -54,8 +54,7 @@ export type ErrorCode =
   | "changed"
   | "worker"
   | "internal"
-  | "tooLarge"
-  | "longCells";
+  | "tooLarge";
 
 export class CompareError extends Error {
   constructor(

@@ -3,7 +3,7 @@ import { limits } from "../limits";
 import { type Cell, CompareError, type Row } from "../model";
 import type { Column, Pair, Pairing } from "../table";
 import { writeWorkbook } from "./package";
-import type { OutputCell, Sheet } from "./sheet";
+import { isTooLong, type OutputCell, type Sheet } from "./sheet";
 import type { Fill } from "./styles";
 
 /** Every text of the workbook, in the language of the interface. */
@@ -34,6 +34,8 @@ export interface Labels {
   legendOld: string;
   legendNew: string;
   truncated: string;
+  cutTexts: string;
+  line: string;
 }
 
 export interface ReportInput {
@@ -67,9 +69,39 @@ const statusFill: Record<Status, Fill> = {
   unchanged: "none",
 };
 
+/** Number and first places of the texts cut in the workbook, or null when there is none. */
+export function cutTexts({ comparison, pairing, labels }: ReportInput): string | null {
+  const places: string[] = [];
+  let count = 0;
+  const { shared, removed, added } = pairing;
+  const sides = [
+    [labels.oldFile, [...shared.map((pair) => ({ name: pair.name, index: pair.old })), ...removed]],
+    [labels.newFile, [...shared.map((pair) => ({ name: pair.name, index: pair.new })), ...added]],
+  ] as const;
+  const visit = (rows: readonly (Row | null)[], [file, columns]: (typeof sides)[number]) => {
+    for (const row of rows) {
+      for (const { name, index } of columns) {
+        if (!row || !isTooLong(at(row, index))) continue;
+        if (++count <= 5) places.push(`${file}, ${labels.line} ${String(row.line)}, ${name}`);
+      }
+    }
+  };
+  for (const { old, new: next } of comparison.differences) {
+    visit([old], sides[0]);
+    visit([next], sides[1]);
+  }
+  for (const { old, new: next } of comparison.conflicts) {
+    visit(old, sides[0]);
+    visit(next, sides[1]);
+  }
+  if (!count) return null;
+  return `${String(count)} : ${places.join(" ; ")}${count > places.length ? " ; ..." : ""}`;
+}
+
 function summarySheet(input: ReportInput): Sheet {
   const { comparison, pairing, labels, keys, sources } = input;
   const { counts, skipped, changedCells } = comparison;
+  const cut = cutTexts(input);
   const names = (columns: Column[]) => columns.map(({ name }) => name).join(", ");
   const line = (label: string, value: string): OutputCell[] => [
     text(label, "none", true),
@@ -97,6 +129,7 @@ function summarySheet(input: ReportInput): Sheet {
       count(labels.skippedNew, skipped.new, "skipped"),
       count(labels.changedCells, changedCells),
       ...(changedCells > limits.rows - 1 ? [line(labels.sheets.changes, labels.truncated)] : []),
+      ...(cut ? [line(labels.cutTexts, cut)] : []),
       [],
       line(labels.removedColumns, names(pairing.removed)),
       line(labels.addedColumns, names(pairing.added)),

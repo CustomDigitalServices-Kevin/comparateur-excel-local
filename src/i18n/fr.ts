@@ -96,6 +96,7 @@ export const fr = {
     button: "Télécharger le classeur XLSX",
     file: "comparaison",
     saved: "Classeur téléchargé : {name}",
+    cut: "Des textes dépassent les 32 767 caractères d'une cellule Excel. Ils sont coupés dans le classeur et marqués [...]. {list}",
     rule: "{name} : {value}",
     yes: "oui",
     no: "non",
@@ -140,6 +141,8 @@ export const fr = {
     legendOld: "Ancienne valeur",
     legendNew: "Nouvelle valeur",
     truncated: "Liste coupée à la limite d'Excel. La feuille de comparaison est complète.",
+    cutTexts: "Textes coupés, marqués [...]",
+    line: "ligne",
   },
   busy: "Traitement en cours...",
   errors: {
@@ -168,7 +171,5 @@ export const fr = {
     worker: "Le moteur de comparaison s'est arrêté. Rechargez la page.",
     internal: "Une erreur interne a interrompu l'opération. Rechargez la page.",
     tooLarge: "Le résultat dépasse les dimensions d'une feuille Excel. Découpez les fichiers.",
-    longCells:
-      "Un texte dépasse les 32 767 caractères d'une cellule Excel. Raccourcissez-le dans le fichier source.",
   },
 };

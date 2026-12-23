@@ -45,6 +45,7 @@ interdit les connexions réseau. Seule la langue de l'interface est mémorisée,
 - Une version « 1.10 » égale « 1.1 » tant que les nombres en texte sont lus : décochez alors l'option.
   Un montant en texte avec une devise ou un pourcentage reste un texte.
 - L'encodage et le séparateur d'un CSV sont devinés. Une première ligne `sep=;` impose le séparateur.
+- Un texte de plus de 32 767 caractères est coupé dans l'export et marqué `[...]`. Le résumé et la page disent où.
 - Dans l'export, les dates prennent le format court de votre Excel. Un texte qui commence par `=`, `+`,
   `-`, `@` ou un chiffre porte le préfixe apostrophe d'Excel : il ne s'exécute pas. Cette protection se
   perd si vous réenregistrez la feuille en CSV.
@@ -91,6 +92,7 @@ Only the interface language is stored, in `localStorage`.
 - Version "1.10" equals "1.1" while numbers stored as text are read: clear that option. A text amount with
   a currency or a percent sign stays text.
 - The encoding and separator of a CSV are guessed. A first line `sep=;` sets the separator.
+- A text above 32,767 characters is cut in the export and marked `[...]`. The summary and the page tell where.
 - Exported dates use the short format of your Excel. A text that starts with `=`, `+`, `-`, `@` or a digit
   carries the Excel apostrophe prefix, so it never runs. Saving the sheet again as CSV loses this
   protection.

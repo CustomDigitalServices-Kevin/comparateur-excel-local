@@ -171,10 +171,31 @@ test("bounds the number of custom formats", async () => {
   expect(parts.get("xl/styles.xml")).toContain('<numFmts count="200">');
 });
 
-test("refuses a text or a table that Excel cannot hold", async () => {
-  await expect(single([{ cell: { t: "s", v: "a".repeat(32_768) } }])).rejects.toMatchObject({
-    code: "longCells",
-  });
+test("cuts a text that Excel cannot hold, and tells where", async () => {
+  const long = "a".repeat(32_768);
+  const exact = "b".repeat(32_767);
+  const old: Value[][] = [
+    ["Ref", "Note", "Ancienne"],
+    ["A", long, long],
+    ["B", exact, 1],
+  ];
+  const next: Value[][] = [
+    ["Ref", "Note"],
+    ["A", "x"],
+    ["B", exact],
+  ];
+  const { at } = await report(old, next);
+  expect(at("Comparaison", "D2").v).toBe("A");
+  expect(at("Comparaison", "E2").v).toBe("a".repeat(32_761) + " [...]");
+  expect(at("Comparaison", "E3").v).toBe(exact);
+  expect(at("Résumé", "A13").v).toBe("Textes coupés, marqués [...]");
+  expect(at("Résumé", "B13").v).toBe(
+    "2 : Ancien fichier, ligne 2, Note ; Ancien fichier, ligne 2, Ancienne",
+  );
+  expect(at("Résumé", "B15").v).toBe("Ancienne");
+});
+
+test("refuses a table that Excel cannot hold", async () => {
   const columns = Array.from({ length: 9000 }, (_, i) => "c" + String(i));
   const wide = (value: number): Value[][] => [
     ["Ref", ...columns],
