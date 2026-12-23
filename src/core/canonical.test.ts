@@ -78,6 +78,26 @@ test("a column without proof follows the other columns of its file", () => {
   expect(read([text("2,500"), text("0,45", "0.45")], [typed, typed])).toEqual(["2,500", 2500]);
 });
 
+test("a side reads its own file before the other side", () => {
+  const read = (old: string[][], next: string[][]) => {
+    const pairs = old.map((list, index) => ({
+      old: list.map(cell),
+      new: (next[index] ?? []).map(cell),
+    }));
+    const [first] = readers(pairs, defaultOptions);
+    return [first?.[0](cell(old[0]?.[0] ?? null)), first?.[1](cell(next[0]?.[0] ?? null))];
+  };
+  // The old file writes 12,50, so its 1,234 is 1.234 even when the new column writes 2.5.
+  expect(read([["1,234"], ["12,50"]], [["1234", "2.5"], ["12.50"]])).toEqual([1.234, 1234]);
+  expect(read([["1,234"], ["12,50"]], [["1.234", "2.5"], ["12.50"]])).toEqual([1.234, 1.234]);
+  const [day, month] = read(
+    [["02/01/2026"], ["25/12/2025"]],
+    [["02/01/2026", "01/25/2026"], ["12/25/2025"]],
+  );
+  // January 2 against February 1.
+  expect([day, month]).toEqual([46024, 46054]);
+});
+
 test("compares dates by value, as numbers, ISO texts or local texts", () => {
   // December 25, 2025 is 39448 + 6568 days after January 1, 2008.
   expect(read([46016], ["2025-12-25"])).toEqual([46016, 46016]);

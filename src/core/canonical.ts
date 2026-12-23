@@ -88,15 +88,23 @@ function gather(cells: Iterable<Cell>): Evidence {
   return evidence;
 }
 
+/** The only notation that is proven, or null. */
+function only<T>(proofs: Set<T>): T | null {
+  const [first = null] = proofs;
+  return proofs.size === 1 ? first : null;
+}
+
 /**
- * One notation per side. A side without proof follows the other one. If a side contradicts
- * itself, neither is trusted: an uncertain text then stays text on both sides.
+ * One notation per side: the one its column proves, else its file, else the other side. When a
+ * column contradicts itself, or a file while no column proves anything, neither side is trusted:
+ * an uncertain text then stays text on both sides.
  */
-function settle<T>(old: Set<T>, next: Set<T>): [T | null, T | null] {
-  if (old.size > 1 || next.size > 1) return [null, null];
-  const [a = null] = old;
-  const [b = null] = next;
-  return [a ?? b, b ?? a];
+function resolve<T>(columns: [Set<T>, Set<T>], files: [Set<T>, Set<T>]): [T | null, T | null] {
+  const proofs = columns.some(({ size }) => size) ? columns : files;
+  if (proofs.some(({ size }) => size > 1)) return [null, null];
+  const old = only(columns[0]) ?? only(files[0]);
+  const next = only(columns[1]) ?? only(files[1]);
+  return [old ?? next, next ?? old];
 }
 
 function reader(options: Options, notation: Notation): Reader {
@@ -121,11 +129,6 @@ function merge(list: Evidence[]): Evidence {
     decimals: new Set(list.flatMap(({ decimals }) => [...decimals])),
     orders: new Set(list.flatMap(({ orders }) => [...orders])),
   };
-}
-
-/** The proof of the two columns, or else the one of the two files. */
-function resolve<T>(columns: [Set<T>, Set<T>], files: [Set<T>, Set<T>]) {
-  return columns[0].size || columns[1].size ? settle(...columns) : settle(...files);
 }
 
 export interface CellPair {
