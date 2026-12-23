@@ -1,0 +1,9 @@
+{
+  "slug": "comparateur-excel",
+  "repo": "comparateur-excel-local",
+  "port": 4183,
+  "name": {
+    "fr": "Comparateur Excel",
+    "en": "Excel Compare"
+  }
+}
