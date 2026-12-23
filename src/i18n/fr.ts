@@ -159,6 +159,8 @@ export const fr = {
     expanded: "Ce classeur contient trop de données une fois décompressé. Découpez-le.",
     ratio: "La compression de ce classeur est anormale. Enregistrez-le à nouveau dans Excel.",
     corrupt: "Ce fichier est endommagé. Ouvrez-le dans Excel et enregistrez-le à nouveau.",
+    zip64:
+      "Ce classeur utilise le format ZIP64, que l'outil ne lit pas. Ouvrez-le dans Excel et enregistrez-le à nouveau au format XLSX.",
     quotes:
       "Un guillemet n'est pas refermé correctement dans ce CSV, à la ligne {detail} : {excerpt}",
     memory: "Le navigateur manque de mémoire. Fermez des onglets ou découpez les fichiers.",

@@ -48,6 +48,7 @@ export type ErrorCode =
   | "expanded"
   | "ratio"
   | "corrupt"
+  | "zip64"
   | "quotes"
   | "memory"
   | "changed"

@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import { inspectArchive } from "./archive";
 
 interface Options {
+  extra?: Uint8Array;
+  locator?: boolean;
   descriptor?: boolean;
   size?: number;
   comment?: string;
@@ -21,7 +23,11 @@ function archive(content: Uint8Array, options: Options = {}) {
   local.writeUInt32LE(0x04034b50);
   local.writeUInt16LE(options.descriptor ? 8 : 0, 6);
   local.writeUInt16LE(options.stored ? 0 : 8, 8);
+  const extra = options.extra ?? new Uint8Array(0);
+  const locator = Buffer.alloc(options.locator ? 20 : 0);
+  if (options.locator) locator.writeUInt32LE(0x07064b50);
   local.writeUInt16LE(name.length, 26);
+  local.writeUInt16LE(extra.length, 28);
   central.writeUInt32LE(0x02014b50);
   local.copy(central, 8, 6, 10);
   central.writeUInt32LE(options.badCrc ? 1 : crc32(content), 16);
@@ -38,9 +44,10 @@ function archive(content: Uint8Array, options: Options = {}) {
   end.writeUInt16LE(1, 8);
   end.writeUInt16LE(1, 10);
   end.writeUInt32LE(central.length + name.length, 12);
-  end.writeUInt32LE(local.length + name.length + payload.length + descriptor.length, 16);
+  const start = local.length + name.length + extra.length + payload.length + descriptor.length;
+  end.writeUInt32LE(start, 16);
   end.writeUInt16LE(comment.length, 20);
-  const parts = [local, name, payload, descriptor, central, name, end, comment];
+  const parts = [local, name, extra, payload, descriptor, central, name, locator, end, comment];
   return Uint8Array.from(Buffer.concat(parts)).buffer;
 }
 
@@ -48,6 +55,23 @@ it("SEC-001 rejects a zero size for a compressed stream of zeros", async () => {
   await expect(inspectArchive(archive(new Uint8Array(10000), { size: 0 }))).rejects.toThrow(
     "corrupt",
   );
+});
+
+it("names a ZIP64 archive instead of calling it damaged", async () => {
+  const xml = Buffer.from("xml");
+  const extra = Uint8Array.from([1, 0, 8, 0, 3, 0, 0, 0, 0, 0, 0, 0]);
+  for (const zip of [
+    archive(xml, { extra }),
+    archive(xml, { size: 0xffffffff }),
+    archive(xml, { locator: true }),
+  ]) {
+    await expect(inspectArchive(zip)).rejects.toThrow("zip64");
+  }
+  // An unknown extra field is skipped, a broken one is refused.
+  const other = await inspectArchive(archive(xml, { extra: Uint8Array.from([9, 0, 1, 0, 7]) }));
+  expect(other.size).toBe(1);
+  const broken = archive(xml, { extra: Uint8Array.from([9, 0, 9, 0, 7]) });
+  await expect(inspectArchive(broken)).rejects.toThrow("corrupt");
 });
 
 it("SEC-001 rejects a second EOCD signature inside the ZIP comment", async () => {

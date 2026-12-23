@@ -160,6 +160,8 @@ export const en: Dictionary<typeof fr> = {
     expanded: "This workbook holds too much data once decompressed. Split it.",
     ratio: "The compression of this workbook is abnormal. Save it again in Excel.",
     corrupt: "This file is damaged. Open it in Excel and save it again.",
+    zip64:
+      "This workbook uses the ZIP64 format, which this tool does not read. Open it in Excel and save it again as XLSX.",
     quotes: "A quote is not closed properly in this CSV, on row {detail}: {excerpt}",
     memory: "The browser is out of memory. Close some tabs or split the files.",
     changed: "The file has changed or cannot be reached any more. Choose it again.",

@@ -5,11 +5,19 @@ function check(valid: boolean) {
   if (!valid) throw new CompareError("corrupt");
 }
 
+const saturated = 0xffffffff;
+
+/** ZIP64 is a valid format that this reader does not follow: a damaged file is something else. */
+function refuseZip64(found: boolean) {
+  if (found) throw new CompareError("zip64");
+}
+
 function directory(view: DataView) {
   const end = view.byteLength - 22;
   for (let i = Math.max(0, end - 65535); i <= end; i++) {
     if (view.getUint32(i, true) !== 0x06054b50) continue;
     if (i + view.getUint16(i + 20, true) !== end) continue;
+    refuseZip64(i >= 20 && view.getUint32(i - 20, true) === 0x07064b50);
     const start = view.getUint32(i + 16, true);
     const count = view.getUint16(i + 10, true);
     check(start + view.getUint32(i + 12, true) === i);
@@ -27,7 +35,8 @@ function checkExtra(view: DataView, start: number, length: number) {
   const end = start + length;
   let cursor = start;
   while (cursor < end) {
-    check(cursor + 4 <= end && view.getUint16(cursor, true) !== 1);
+    check(cursor + 4 <= end);
+    refuseZip64(view.getUint16(cursor, true) === 1);
     cursor += 4 + view.getUint16(cursor + 2, true);
     check(cursor <= end);
   }
@@ -48,6 +57,7 @@ function entry(view: DataView, index: number, boundary: number) {
   const crc = view.getUint32(index + 16, true);
   const compressed = view.getUint32(index + 20, true);
   const expanded = view.getUint32(index + 24, true);
+  refuseZip64([compressed, expanded].includes(saturated));
   const length = view.getUint16(index + 28, true);
   const centralExtra = view.getUint16(index + 30, true);
   const next = index + 46 + length + centralExtra + view.getUint16(index + 32, true);
