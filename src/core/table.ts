@@ -50,11 +50,23 @@ function headerText(cell: Cell | undefined) {
 
 const filled = (row: Row) => row.cells.filter((cell) => cell !== null && cell.v !== "").length;
 
-/** The first row that is nearly as wide as the widest of the first ones: titles are narrower. */
+const holdsNumber = (row: Row) =>
+  row.cells.some(
+    (cell) => cell && (cell.t === "n" || /^[-\d.,/:\s]*\d[-\d.,/:\s]*$/.test(String(cell.v))),
+  );
+
+/**
+ * The first row that is nearly as wide as the widest of the first ones: titles are narrower.
+ * When that row holds a number, it may be the first data row below a header that misses a name:
+ * the row just above is then preferred if it has at least two names, for half of the columns.
+ */
 export function guessHeader(rows: Row[]) {
   const first = rows.filter(filled).slice(0, 20);
   const widest = Math.max(0, ...first.map(filled));
-  return (first.find((row) => filled(row) >= widest * 0.8) ?? first[0])?.line ?? 1;
+  const index = first.findIndex((row) => filled(row) >= widest * 0.8);
+  const [found, above] = [first[index], first[index - 1]];
+  const isHeader = above && !holdsNumber(above) && filled(above) >= Math.max(2, widest / 2);
+  return (found && isHeader && holdsNumber(found) ? above : found)?.line ?? 1;
 }
 
 function uniqueName(name: string, used: Set<string>) {

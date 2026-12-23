@@ -27,6 +27,25 @@ test("skips a title above the header and counts the blank rows", () => {
   expect(table.blankRows).toBe(1);
 });
 
+test("does not take the first data row for the header when a name is missing", () => {
+  const table = toTable([
+    ["Ref", null, "Price"],
+    ["A", "z", 1],
+    ["B", "y", 2],
+  ]);
+  expect(table.headerLine).toBe(1);
+  expect(table.unnamed).toEqual(["B"]);
+  const text = toTable([
+    ["Shop", "North"],
+    ["Ref", null, "Price"],
+    ["A", "z", "1,50"],
+  ]);
+  expect(text.headerLine).toBe(2);
+  // A header made of years is wide enough and has no names above it.
+  const years = toTable([["Sales"], ["Product", 2024, 2025], ["A", 1, 2]]);
+  expect(years.headerLine).toBe(2);
+});
+
 test("obeys the chosen header row and refuses a blank one", () => {
   const grid = toGrid([["a", "b"], [null], ["c", "d"]]);
   expect(buildTable(grid, 3).columns.map(({ name }) => name)).toEqual(["c", "d"]);
