@@ -30,10 +30,11 @@ const decoder = new RegExp(
 );
 
 function checkCodePage(text, file) {
-  const copies = text.split('.version="0.20.3"').length - 1;
+  // Only the reader of SheetJS is bundled: its version marker is tree-shaken with the writer, so
+  // each copy is recognized by its pair of table and decoder. Any other long dash is refused.
   const tables = text.split(reversal);
   const decoders = text.match(decoder) ?? [];
-  if (tables.length - 1 !== copies || decoders.length !== copies) {
+  if (decoders.length !== tables.length - 1) {
     throw Error(file + " contains unexpected SheetJS code page data");
   }
   return tables.join("").replace(decoder, "");
