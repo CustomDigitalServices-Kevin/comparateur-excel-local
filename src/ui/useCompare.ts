@@ -45,7 +45,7 @@ const initial: View = {
 function receive(view: View, data: Response): View {
   switch (data.type) {
     case "side": {
-      const keys = data.pairing?.shared.length ? [data.pairing.suggested] : [];
+      const keys = data.pairing?.keys ?? [];
       return { ...view, [data.side]: data.info, pairing: data.pairing, keys, report: null };
     }
     case "report":
@@ -108,7 +108,7 @@ function useRequests() {
     const done = data.id === last.current;
     update((old) => ({ ...receive(old, data), busy: old.busy && !done }));
     if (data.type === "side" && done && data.pairing?.shared.length) {
-      send({ type: "compare", keys: [data.pairing.suggested], options: options.current });
+      send({ type: "compare", keys: data.pairing.keys, options: options.current });
     }
   }
 

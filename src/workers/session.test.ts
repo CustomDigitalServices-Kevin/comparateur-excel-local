@@ -87,6 +87,25 @@ test("changes the sheet and the header row, and keeps the sheets after an error"
   expect(fourth.info.table).toMatchObject({ headerLine: 1, rows: 2, columns: 1, unnamed: ["B"] });
 });
 
+test("keeps the key columns that the user chose when a file changes", async () => {
+  const send = start();
+  const open = (side: Side, text: string) =>
+    send({ type: "open", side, file: new File([text], "f.csv") }, "side");
+  await open("old", "Ref;Shop;Name\n1;a;x\n2;b;y");
+  const first = await open("new", "Ref;Shop;Name\n1;a;x\n2;b;y");
+  expect(first.pairing?.keys).toEqual([0]);
+  await send({ type: "compare", keys: [1, 2], options }, "report");
+  expect((await open("new", "NAME;Ref;Shop\nx;1;a\ny;2;b")).pairing?.keys).toEqual([2, 0]);
+  // A key that disappeared is dropped, and the suggestion comes back when none is left.
+  expect((await open("new", "Ref;Shop\n1;a\n2;b")).pairing?.keys).toEqual([1]);
+  expect((await open("new", "Ref\n1\n2")).pairing?.keys).toEqual([0]);
+  // The suggestion itself is not a choice: a better one replaces it.
+  await open("new", "Ref;Shop;Name\n1;a;x\n2;b;y");
+  await send({ type: "compare", keys: [0], options }, "report");
+  await open("old", "Ref;Shop;Name\n8;a;x\n9;b;y");
+  expect((await open("old", "Ref;Shop;Name\n8;a;x\n9;b;y")).pairing?.keys).toEqual([1]);
+});
+
 test("pages, cuts long extracts and lists the hidden columns", async () => {
   const send = start();
   const wide = Array.from({ length: 10 }, (_, i) => "c" + String(i));

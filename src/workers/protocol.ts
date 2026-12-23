@@ -58,6 +58,8 @@ export interface PairingInfo {
   removed: string[];
   added: string[];
   suggested: number;
+  /** The columns the user chose, when they still exist, or else the suggested one. */
+  keys: number[];
 }
 
 export interface Value {

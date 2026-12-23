@@ -48,17 +48,26 @@ class Session {
   private readonly sources: Record<Side, Source | null> = { old: null, new: null };
   private pairing: Pairing | null = null;
   private result: Result | null = null;
+  private suggested = 0;
+  /** Names of the key columns chosen by the user, empty while the suggestion is kept. */
+  private chosen: string[] = [];
 
   private pair(): PairingInfo | null {
     const { old, new: next } = this.sources;
     if (!old?.table || !next?.table) return null;
     const pairing = pairColumns(old.table, next.table);
     this.pairing = pairing;
+    const shared = pairing.shared.map(({ name }) => name);
+    const suggested = suggestKey(old.table, next.table, pairing);
+    this.suggested = suggested;
+    const lower = shared.map((name) => name.toLowerCase());
+    const kept = this.chosen.map((name) => lower.indexOf(name)).filter((index) => index >= 0);
     return {
-      shared: pairing.shared.map(({ name }) => name),
+      shared,
       removed: pairing.removed.map(({ name }) => name),
       added: pairing.added.map(({ name }) => name),
-      suggested: suggestKey(old.table, next.table, pairing),
+      suggested,
+      keys: kept.length ? kept : shared.length ? [suggested] : [],
     };
   }
 
@@ -105,6 +114,10 @@ class Session {
     if (!old?.table || !next?.table || !pairing) throw new CompareError("empty");
     const comparison = compareTables(old.table, next.table, pairing, keys, options);
     this.result = { comparison, pairing, keys, old: old.table, new: next.table };
+    const isSuggested = keys.length === 1 && keys[0] === this.suggested;
+    this.chosen = isSuggested
+      ? []
+      : keys.flatMap((key) => pairing.shared[key]?.name.toLowerCase() ?? []);
     return { type: "report", report: reportOf(this.result) };
   }
 
