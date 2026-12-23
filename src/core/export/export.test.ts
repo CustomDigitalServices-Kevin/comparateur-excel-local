@@ -44,23 +44,23 @@ const single = (cells: OutputCell[]) =>
   writeWorkbook([{ name: "S", widths: cells.map(() => 10), filter: false, rows: () => [cells] }]);
 const rgb = (name: keyof typeof fills) => fills[name].slice(2);
 
+const oldRows: Value[][] = [
+  ["Ref", "Nom", "Prix", "Ancienne"],
+  ["A", "Vis", 1.5, "x"],
+  ["B", "Clou", 2, "x"],
+  ["C", "Clé", 3, "x"],
+  ["D", "Dé", 4, "x"],
+  ["D", "Dé", 5, "x"],
+];
+const newRows: Value[][] = [
+  ["Ref", "Nom", "Prix", "Neuve"],
+  ["C", "Clé", 3, "y"],
+  ["A", "Vis", 1.75, "y"],
+  ["E", "Écrou", 6, "y"],
+];
+
 test("FICHE: exporte un classeur coloré avec les anciennes et nouvelles valeurs par cellule", async () => {
-  const { at, book } = await report(
-    [
-      ["Ref", "Nom", "Prix", "Ancienne"],
-      ["A", "Vis", 1.5, "x"],
-      ["B", "Clou", 2, "x"],
-      ["C", "Clé", 3, "x"],
-      ["D", "Dé", 4, "x"],
-      ["D", "Dé", 5, "x"],
-    ],
-    [
-      ["Ref", "Nom", "Prix", "Neuve"],
-      ["C", "Clé", 3, "y"],
-      ["A", "Vis", 1.75, "y"],
-      ["E", "Écrou", 6, "y"],
-    ],
-  );
+  const { at, book } = await report(oldRows, newRows);
   expect(book.SheetNames).toEqual(["Résumé", "Comparaison", "Modifications", "Clés à vérifier"]);
   const table = XLSX.utils.sheet_to_json<Value[]>(book.Sheets.Comparaison ?? {}, {
     header: 1,
