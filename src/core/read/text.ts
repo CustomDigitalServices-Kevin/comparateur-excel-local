@@ -181,6 +181,7 @@ export function readText(data: ArrayBuffer): Book {
   const table = readRecords(content, marker ? 1 : 0, explicit);
   return {
     sheets: [],
+    first: null,
     grid: () => ({ ...table, encoding, firstColumn: 0, missingFormulas: 0 }),
   };
 }

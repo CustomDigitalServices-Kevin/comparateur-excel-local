@@ -29,6 +29,8 @@ export interface Grid {
 export interface Book {
   /** Empty for a text file. */
   sheets: string[];
+  /** Opened by default: the first visible sheet. Null for a text file. */
+  first: string | null;
   grid: (sheet?: string) => Grid;
 }
 

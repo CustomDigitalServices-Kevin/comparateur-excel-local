@@ -174,3 +174,31 @@ test("goes by the content: a text named .xls is read, a web page or a PDF is ref
     await expect(readFile(bytes(text))).rejects.toMatchObject({ code: "unsupported" });
   }
 });
+
+test.each(["&#128512;", "&#x1F600;", "\u{1f600}"])(
+  "keeps an emoji written as %s",
+  async (emoji) => {
+    const shared =
+      '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      `<si><t>Bravo ${emoji}</t></si></sst>`;
+    const named = await repack(sheetFile({ Clients: [["x"]] }), (parts) => {
+      parts.set("xl/sharedStrings.xml", shared);
+      parts.set(sheet1, rowsXml('<row r="1"><c r="A1" t="s"><v>0</v></c></row>'));
+    });
+    expect(values((await readFile(named)).grid())).toEqual([["Bravo \u{1f600}"]]);
+    const cell = `<c r="A1" t="inlineStr"><is><t>Bravo ${emoji} &#233;&#8364;</t></is></c>`;
+    const inline = await workbook(`<row r="1">${cell}</row>`);
+    expect(values((await readFile(inline)).grid())).toEqual([["Bravo \u{1f600} \u00e9\u20ac"]]);
+  },
+);
+
+test("opens the first visible sheet", async () => {
+  const data = await repack(sheetFile({ Notes: [["n"]], Clients: [["c"]] }), (parts) => {
+    const book = parts.get("xl/workbook.xml") ?? "";
+    parts.set("xl/workbook.xml", book.replace('name="Notes"', 'name="Notes" state="hidden"'));
+  });
+  const book = await readFile(data);
+  expect(book.sheets).toEqual(["Notes", "Clients"]);
+  expect(book.first).toBe("Clients");
+  expect(values(book.grid())).toEqual([["c"]]);
+});

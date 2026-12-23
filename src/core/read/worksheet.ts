@@ -17,6 +17,14 @@ function attribute(tag: string, name: string) {
   return undefined;
 }
 
+/** A sheet hidden in Excel can still be chosen, but it is not opened by default. */
+export function firstVisible(entries: Map<string, Uint8Array>, names: string[]) {
+  const workbook = decoder.decode(entries.get("xl/workbook.xml"));
+  const tags = workbook.match(/<(?:\w+:)?sheet\b[^<>]*>/g) ?? [];
+  const index = tags.findIndex((tag) => !/hidden$/i.test(attribute(tag, "state") ?? ""));
+  return names[index] ?? names[0] ?? null;
+}
+
 export function worksheetFiles(entries: Map<string, Uint8Array>, names: string[]) {
   const workbook = decoder.decode(entries.get("xl/workbook.xml"));
   const rels = decoder.decode(entries.get("xl/_rels/workbook.xml.rels"));

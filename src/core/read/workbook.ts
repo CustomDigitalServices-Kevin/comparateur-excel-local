@@ -3,7 +3,8 @@ import { numberCell } from "../formats";
 import { limits } from "../limits";
 import { type Book, type Cell, CompareError, type Grid, type Row } from "../model";
 import { inspectArchive } from "./archive";
-import { scanWorksheet, worksheetFiles } from "./worksheet";
+import { splitCharacters } from "./characters";
+import { firstVisible, scanWorksheet, worksheetFiles } from "./worksheet";
 
 type Cache = ReturnType<typeof scanWorksheet>;
 
@@ -95,15 +96,18 @@ function xlsxGrid(book: XLSX.WorkBook, name: string, cache: Cache): Grid {
   return { firstColumn: s.c, rows, width: e.c - s.c + 1, missingFormulas: cache.missing.size };
 }
 
-export async function readXlsx(data: ArrayBuffer): Promise<Book> {
-  const entries = await inspectArchive(data);
+export async function readXlsx(input: ArrayBuffer): Promise<Book> {
+  const entries = await inspectArchive(input);
+  const data = splitCharacters(input, entries);
   const sheets = parse(data, { bookSheets: true }).SheetNames;
   const files = worksheetFiles(entries, sheets);
+  const first = firstVisible(entries, sheets);
   return {
     sheets,
-    grid(sheet = sheets[0]) {
-      const xml = sheet === undefined ? undefined : files.get(sheet);
-      if (sheet === undefined || !xml) throw new CompareError("sheet");
+    first,
+    grid(sheet = first ?? "") {
+      const xml = files.get(sheet);
+      if (!xml) throw new CompareError("sheet");
       const cache = scanWorksheet(xml);
       return xlsxGrid(parse(data, { sheets: sheet }), sheet, cache);
     },
@@ -137,11 +141,13 @@ function xlsGrid(book: XLSX.WorkBook, name: string): Grid {
 /** Excel 97-2003 workbook. The binary format always stores the result of a formula. */
 export function readXls(data: ArrayBuffer): Book {
   const { SheetNames: sheets } = parse(data, { bookSheets: true });
-  if (!sheets.length) throw new CompareError("corrupt");
+  const [first] = sheets;
+  if (first === undefined) throw new CompareError("corrupt");
   return {
     sheets,
-    grid(sheet = sheets[0]) {
-      if (sheet === undefined || !sheets.includes(sheet)) throw new CompareError("sheet");
+    first,
+    grid(sheet = first) {
+      if (!sheets.includes(sheet)) throw new CompareError("sheet");
       return xlsGrid(parse(data, { sheets: sheet }), sheet);
     },
   };

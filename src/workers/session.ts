@@ -38,7 +38,7 @@ async function load(source: Source, sheet?: string) {
   if (source.file.size > limits.size) throw new CompareError("size", [String(source.file.size)]);
   const book = await readFile(await source.file.arrayBuffer());
   source.sheets = book.sheets;
-  source.sheet = sheet ?? book.sheets[0] ?? null;
+  source.sheet = sheet ?? book.first;
   source.grid = book.grid(sheet);
   source.table = buildTable(source.grid);
 }
