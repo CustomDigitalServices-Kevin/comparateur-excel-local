@@ -105,6 +105,8 @@ test("compares dates by value, as numbers, ISO texts or local texts", () => {
   expect(same([46016], ["12/25/2025"])).toBe(true);
   expect(same([46016.75], ["25.12.2025 18:00"])).toBe(true);
   expect(same([46016.75], ["2025-12-25T18:00:00.000"])).toBe(true);
+  expect(same(["2025-12-25 10:00:00.900"], ["2025-12-25 10:00:00.100"])).toBe(false);
+  expect(same(["2025-12-25 10:00:00.5"], ["2025-12-25 10:00:00.500"])).toBe(true);
   // January 2 or February 1: only another date of the column can tell. January 2, 2026 is 46024.
   expect(read([46024], ["02/01/2026"])).toEqual([46024, "02/01/2026"]);
   expect(read([46024], ["02/01/2026", "25/12/2025"])).toEqual([46024, 46024]);

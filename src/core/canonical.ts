@@ -28,7 +28,7 @@ interface Evidence {
   orders: Set<Order>;
 }
 
-const clock = "(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2})(?:\\.\\d+)?)?)?$";
+const clock = "(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}(?:\\.\\d+)?))?)?$";
 const iso = new RegExp("^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})" + clock);
 const local = new RegExp("^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4})" + clock);
 
@@ -41,7 +41,7 @@ function round(value: number) {
 function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
   const [year, month, date] = [Number(y), Number(m), Number(d)];
   const [hours, minutes, seconds] = [Number(h), Number(min), Number(s)];
-  if (year < 1900 || hours > 23 || minutes > 59 || seconds > 59) return null;
+  if (year < 1900 || hours > 23 || minutes > 59 || seconds >= 60) return null;
   const time = Date.UTC(year, month - 1, date);
   const back = new Date(time);
   if (back.getUTCMonth() !== month - 1 || back.getUTCDate() !== date) return null;
