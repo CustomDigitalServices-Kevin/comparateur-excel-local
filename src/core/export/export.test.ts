@@ -213,7 +213,7 @@ test("writes a long list of duplicate rows and several key columns", async () =>
   });
   expect(String(at("Clés à vérifier", "D2").v)).toMatch(/^2, 3, .*2001\.\.\.$/);
   expect(at("Résumé", "B3").v).toBe("Ref, Shop");
-  expect(at("Résumé", "B18").v).toBe("Ancienne version, colonne C");
+  expect(at("Résumé", "B19").v).toBe("Ancienne version, colonne C");
 });
 
 test("streams a sheet larger than one piece of text", async () => {

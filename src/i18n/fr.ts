@@ -158,6 +158,7 @@ export const fr = {
     key: "Clé",
     removedColumns: "Colonnes supprimées",
     addedColumns: "Colonnes ajoutées",
+    renamedColumns: "Colonnes rapprochées malgré un en-tête écrit autrement",
     uncomparedColumns: "Hors de la comparaison",
     skippedOld: "Non comparée, ancien fichier",
     skippedNew: "Non comparée, nouveau fichier",

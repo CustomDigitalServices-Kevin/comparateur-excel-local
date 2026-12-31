@@ -115,7 +115,7 @@ class Session {
     this.result = null;
     if (!old?.table || !next?.table || !pairing) throw new CompareError("empty");
     const comparison = compareTables(old.table, next.table, pairing, keys, options);
-    this.result = { comparison, pairing, keys, old: old.table, new: next.table };
+    this.result = { comparison, pairing, keys, options, old: old.table, new: next.table };
     const isSuggested = keys.join() === this.suggested.join();
     this.chosen = isSuggested
       ? []

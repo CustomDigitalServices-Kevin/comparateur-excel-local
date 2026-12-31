@@ -1,4 +1,4 @@
-import { fromSerial, kindOf } from "./formats";
+import { fromSerial, kindOf, unitOf } from "./formats";
 import { type Cell, CompareError, type Grid, type Row } from "./model";
 
 export interface Column {
@@ -52,6 +52,9 @@ function headerText(cell: Cell | undefined) {
       return Number.isInteger(cell.v) ? day : day + " " + clock;
     }
   }
+  const unit = cell.t === "n" ? unitOf(cell.z) : null;
+  // A file without headers: the unit of its first row is part of the name.
+  if (cell.t === "n" && unit && unit !== "%") return String(cell.v) + " " + unit;
   return String(cell.v).normalize("NFC").replace(/\s+/g, " ").trim();
 }
 

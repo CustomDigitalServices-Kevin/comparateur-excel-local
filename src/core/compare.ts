@@ -189,17 +189,22 @@ class RowComparer {
 
 /**
  * True when the rows left above both headers hold the same values at the same places. A number
- * written as text by a CSV is the same value, "1.1" and "1.10" are not.
+ * written as text by a CSV is the same value, "1.1" and "1.10" are not. Doubtful numbers and dates
+ * are read as the user chose.
  */
-export function sameAbove(old: Table, next: Table) {
+export function sameAbove(old: Table, next: Table, { decimal, order }: Options = defaultOptions) {
+  const options = { ...defaultOptions, decimal, order };
   if (old.above.length !== next.above.length) return false;
-  const width = Math.max(0, ...[...old.above, ...next.above].map(({ cells }) => cells.length));
+  const width = [...old.above, ...next.above].reduce(
+    (most, { cells }) => Math.max(most, cells.length),
+    0,
+  );
   const shared = Array.from({ length: width }, (_, i) => ({ name: "", old: i, new: i }));
   const rows = [
     { ...old, rows: old.above },
     { ...next, rows: next.above },
   ] as const;
-  const comparer = new RowComparer(columnReaders(...rows, shared, defaultOptions), true);
+  const comparer = new RowComparer(columnReaders(...rows, shared, options), true);
   const same = old.above.every((row, index) => {
     const other = next.above[index];
     return other !== undefined && !comparer.changes(row, other).length;

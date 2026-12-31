@@ -1,3 +1,4 @@
+import type { Options } from "../core/canonical";
 import { type Alike, type Comparison, type Difference, sameAbove } from "../core/compare";
 import type { Cell, Row } from "../core/model";
 import type { Pairing, Table } from "../core/table";
@@ -19,6 +20,7 @@ export interface Result {
   comparison: Comparison;
   pairing: Pairing;
   keys: number[];
+  options: Options;
   old: Table;
   new: Table;
 }
@@ -123,7 +125,7 @@ export function reportOf(result: Result): Report {
         new: lineList(next),
       })),
     conflictCount: conflicts.length,
-    aboveDiffers: !sameAbove(result.old, result.new),
+    aboveDiffers: !sameAbove(result.old, result.new, result.options),
     page: pageOf(result, "all", 0),
   };
 }

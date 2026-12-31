@@ -25,6 +25,7 @@ export interface Labels {
   key: string;
   removedColumns: string;
   addedColumns: string;
+  renamedColumns: string;
   uncomparedColumns: string;
   skippedOld: string;
   skippedNew: string;
@@ -137,6 +138,10 @@ function summarySheet(input: ReportInput): Sheet {
       [],
       line(labels.removedColumns, names(pairing.removed)),
       line(labels.addedColumns, names(pairing.added)),
+      line(
+        labels.renamedColumns,
+        pairing.renamed.map(([old, name]) => old + " → " + name).join(", "),
+      ),
       line(labels.uncomparedColumns, input.uncompared.join(", ")),
       [],
       [text(labels.legend, "none", true), text(labels.legendOld, "old")],

@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { toGrid, toTable, type Value } from "../test/tables";
+import { defaultOptions } from "./canonical";
 import { sameAbove } from "./compare";
 import { buildTable, columnLetter, pairColumns } from "./table";
 
@@ -223,6 +224,10 @@ test("sees a value that moves to another column, or another currency, above the 
   expect(sameAbove(bank, table("Bank", 100, null))).toBe(true);
   expect(sameAbove(bank, table("Bank", null, 100))).toBe(false);
   expect(sameAbove(table("Bank", "1.1", null), table("Bank", "1.10", null))).toBe(false);
+  const day = table("Bank", { v: 46000, z: "dd/mm/yyyy" }, null);
+  const typed = table("Bank", "09/12/2025", null);
+  expect(sameAbove(day, typed, { ...defaultOptions, order: "DMY" })).toBe(true);
+  expect(sameAbove(day, typed, { ...defaultOptions, order: "MDY" })).toBe(false);
   const price = (z: string) => table("Bank", { v: 100, z }, null);
   expect(sameAbove(price('0.00 "€"'), price('0.00 "$"'))).toBe(false);
   expect(sameAbove(price('0.00 "€"'), table("Bank", "100,00 €", null))).toBe(true);
@@ -245,4 +250,20 @@ test("names the columns paired under another writing, and keeps the hour of a he
     ["a", 1],
   ]);
   expect(hour.columns[0]?.name).toBe("2026-01-08 06:00:00");
+  // The first row of a file without headers: its currency is not lost.
+  const price = (z: string) =>
+    toTable([
+      ["A1", { v: 100, z }],
+      ["A2", 5],
+    ]);
+  const { removed, added } = pairColumns(price('0 "€"'), price('0 "$"'));
+  expect([removed, added].map(([column]) => column?.name)).toEqual(["100 €", "100 $"]);
+});
+
+test("accepts a header far below the first rows", () => {
+  const rows = Array.from({ length: 130_000 }, (_, i): Value[] => ["l" + String(i), "0"]);
+  const grid = toGrid([...rows, ["Ref", "P"], ["a", "1"]]);
+  const table = buildTable(grid, 130_001);
+  expect(table.above).toHaveLength(130_000);
+  expect(sameAbove(table, table)).toBe(true);
 });

@@ -8,7 +8,7 @@ import { buildTable, pairColumns, type Table } from "../core/table";
 export type Value = string | number | boolean | null | Date | { v: number; z: string };
 
 export function toGrid(rows: Value[][]): Grid {
-  const width = Math.max(...rows.map((row) => row.length));
+  const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
   const cell = (v: Value | undefined): Cell => {
     if (v === null || v === undefined) return null;
     if (v instanceof Date) return { t: "n", v: toSerial(v.getTime()), z: "dd/mm/yyyy" };

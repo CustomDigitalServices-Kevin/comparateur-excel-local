@@ -159,6 +159,7 @@ export const en: Dictionary<typeof fr> = {
     key: "Key",
     removedColumns: "Columns removed",
     addedColumns: "Columns added",
+    renamedColumns: "Columns paired under another writing",
     uncomparedColumns: "Left out of the comparison",
     skippedOld: "Not compared, old file",
     skippedNew: "Not compared, new file",
