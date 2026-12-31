@@ -29,6 +29,8 @@ export interface Pair {
 
 export interface Pairing {
   shared: Pair[];
+  /** Columns paired although their names are not written the same way: old name, new name. */
+  renamed: [string, string][];
   removed: Column[];
   added: Column[];
 }
@@ -45,7 +47,10 @@ function headerText(cell: Cell | undefined) {
   if (!cell) return "";
   if (cell.t === "n" && ["date", "datetime"].includes(kindOf(cell.z))) {
     const time = fromSerial(cell.v);
-    if (time !== null) return new Date(time).toISOString().slice(0, 10);
+    if (time !== null) {
+      const [day = "", clock = ""] = new Date(time).toISOString().split(/[T.]/);
+      return Number.isInteger(cell.v) ? day : day + " " + clock;
+    }
   }
   return String(cell.v).normalize("NFC").replace(/\s+/g, " ").trim();
 }
@@ -189,25 +194,17 @@ function pairLoosely(pairing: Pairing): Pairing {
   }
   const paired = new Set(shared.map((pair) => pair.new));
   return {
+    renamed: [],
     shared: shared.sort((a, b) => a.new - b.new),
     removed,
     added: added.filter(({ index }) => !paired.has(index)),
   };
 }
 
-/** True when the rows left above both headers say the same thing. */
-export function sameAbove(old: Table, next: Table) {
-  const text = ({ above }: Table) =>
-    JSON.stringify(
-      above.map(({ cells }) => cells.flatMap((cell) => String(cell?.v ?? "").trim() || [])),
-    );
-  return text(old) === text(next);
-}
-
 /** Pair the columns by header name, whatever their order, case, accents or punctuation. */
 export function pairColumns(old: Table, next: Table): Pairing {
   const names = new Map(old.columns.map((column) => [column.name.toLowerCase(), column]));
-  const pairing: Pairing = { shared: [], removed: [], added: [] };
+  const pairing: Pairing = { shared: [], renamed: [], removed: [], added: [] };
   for (const column of next.columns) {
     const key = column.name.toLowerCase();
     const match = names.get(key);
@@ -216,5 +213,11 @@ export function pairColumns(old: Table, next: Table): Pairing {
     names.delete(key);
   }
   pairing.removed = [...names.values()];
-  return pairLoosely(pairing);
+  const paired = pairLoosely(pairing);
+  const before = new Map(old.columns.map(({ index, name }) => [index, name]));
+  paired.renamed = paired.shared.flatMap((pair): [string, string][] => {
+    const name = before.get(pair.old) ?? pair.name;
+    return name === pair.name ? [] : [[name, pair.name]];
+  });
+  return paired;
 }

@@ -59,6 +59,7 @@ export interface PairingInfo {
   shared: string[];
   removed: string[];
   added: string[];
+  renamed: [string, string][];
   suggested: number[];
   /** The columns the user chose, when they still exist, or else the suggested ones. */
   keys: number[];

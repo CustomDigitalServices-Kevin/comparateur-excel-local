@@ -83,6 +83,7 @@ export const en: Dictionary<typeof fr> = {
     nothing: "No row in this category.",
     removedColumns: "Columns removed: {names}.",
     addedColumns: "Columns added: {names}.",
+    renamedColumns: "Columns paired although their headers are written differently: {names}.",
     status: "Status",
     lines: "Row",
     values: "Values",
@@ -126,6 +127,7 @@ export const en: Dictionary<typeof fr> = {
     no: "no",
     sheetOf: "{name}, sheet {sheet}",
     columnOf: "{file}, column {name} without a header",
+    aboveDiffers: "these rows differ between the two files",
     rowsOf: "{file}, rows {first} to {last} above the headers",
   },
   workbook: {

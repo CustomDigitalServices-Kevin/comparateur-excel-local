@@ -29,7 +29,11 @@ export function ExportPanel({ compare }: { compare: Compare }) {
       labels: t.workbook,
       sources: { old: source("old"), new: source("new") },
       options: [rule("trim"), rule("ignoreCase"), rule("readText"), ...readings].join(". "),
-      uncompared: [...rowsAbove(compare, t), ...unnamedColumns(compare, t)],
+      uncompared: [
+        ...rowsAbove(compare, t),
+        ...(compare.report?.aboveDiffers ? [t.exports.aboveDiffers] : []),
+        ...unnamedColumns(compare, t),
+      ],
       name: t.exports.file + "-" + (compare.new?.name ?? "").replace(/\.[^.]+$/, ""),
     };
   }

@@ -190,6 +190,13 @@ export function Differences({ compare, report, pairing }: Props) {
           {fill(t.result.removedColumns, { names: pairing.removed.join(", ") })}
         </p>
       )}
+      {pairing.renamed.length > 0 && (
+        <p className="columns" data-testid="columns-renamed">
+          {fill(t.result.renamedColumns, {
+            names: pairing.renamed.map(([old, name]) => old + " → " + name).join(", "),
+          })}
+        </p>
+      )}
       {page.items.length > 0 ? (
         <Rows items={page.items} keyName={names} />
       ) : (

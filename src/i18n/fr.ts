@@ -82,6 +82,7 @@ export const fr = {
     nothing: "Aucune ligne dans cette catégorie.",
     removedColumns: "Colonnes supprimées : {names}.",
     addedColumns: "Colonnes ajoutées : {names}.",
+    renamedColumns: "Colonnes rapprochées malgré un en-tête écrit autrement : {names}.",
     status: "État",
     lines: "Ligne",
     values: "Valeurs",
@@ -125,6 +126,7 @@ export const fr = {
     no: "non",
     sheetOf: "{name}, feuille {sheet}",
     columnOf: "{file}, colonne {name} sans en-tête",
+    aboveDiffers: "ces lignes diffèrent d'un fichier à l'autre",
     rowsOf: "{file}, lignes {first} à {last} au-dessus des en-têtes",
   },
   workbook: {

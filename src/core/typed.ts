@@ -65,6 +65,10 @@ export function isWritingOf(cell: Cell, { v }: Text, readText: Reader): boolean 
   if (cell?.t !== "n") return false;
   const kind = kindOf(cell.z);
   if (kind === "time" || kind === "duration") return Math.round(cell.v * 86_400) === clock(text);
+  // The format 00000 of a postal code writes 1000 as 01000.
+  if (/^0{2,}$/.test(cell.z ?? "") && Number.isInteger(cell.v) && cell.v >= 0) {
+    return String(cell.v).padStart(cell.z?.length ?? 0, "0") === text;
+  }
   const unit = unitOf(cell.z);
   // Accounting formats write -5 as (5) and 0 as a dash.
   const [, negative] = /^\((.+)\)$/.exec(text) ?? [];

@@ -123,6 +123,18 @@ test("pages, cuts long extracts and lists the hidden columns", async () => {
   const { report } = await send({ type: "compare", keys: [0], options }, "report");
   expect(report.page).toMatchObject({ page: 0, pages: 3 });
   expect(report.page.items[0]?.changes[0]?.new?.v).toBe("b".repeat(300) + "...");
+  // Two long texts are cut where they begin to differ.
+  await open("old", lines("b".repeat(400) + "c"));
+  await open("new", lines("b".repeat(400) + "d"));
+  const late = await send({ type: "compare", keys: [0], options }, "report");
+  const tail = "..." + "b".repeat(40);
+  expect(late.report.page.items[0]?.changes[0]).toMatchObject({
+    old: { v: tail + "c" },
+    new: { v: tail + "d" },
+  });
+  await open("old", lines("a"));
+  await open("new", lines("b".repeat(400)));
+  await send({ type: "compare", keys: [0], options }, "report");
   const last = await send({ type: "page", filter: "modified", page: 2 }, "page");
   expect(last.page.items).toHaveLength(10);
   await open("old", "Ref\nzz");

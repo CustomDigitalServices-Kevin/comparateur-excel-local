@@ -47,7 +47,7 @@ export interface Unsure {
   date: string | null;
 }
 
-const clock = "(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}(?:\\.\\d+)?))?)?$";
+const clock = "(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}(?:\\.\\d+)?))?(?: ?([AaPp])[Mm])?)?$";
 const iso = new RegExp("^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})" + clock);
 const local = new RegExp("^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|(?<=/)\\d{2})" + clock);
 
@@ -63,9 +63,11 @@ const dated = (value: number) =>
   "\u0001" + String(Math.round(value * 86_400_000) / 86_400_000);
 export const isDate = (value: string) => value.startsWith("\u0001");
 
-function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
+function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0", half = "") {
   const [year, month, date] = [Number(y), Number(m), Number(d)];
-  const [hours, minutes, seconds] = [Number(h), Number(min), Number(s)];
+  if (half && (Number(h) < 1 || Number(h) > 12)) return null;
+  const hours = half ? (Number(h) % 12) + (half.toUpperCase() === "P" ? 12 : 0) : Number(h);
+  const [minutes, seconds] = [Number(min), Number(s)];
   if (year < 1900 || hours > 23 || minutes > 59 || seconds >= 60) return null;
   const time = Date.UTC(year, month - 1, date);
   const back = new Date(time);

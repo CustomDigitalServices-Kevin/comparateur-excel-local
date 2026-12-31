@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { toGrid, toTable, type Value } from "../test/tables";
-import { buildTable, columnLetter, pairColumns, sameAbove } from "./table";
+import { sameAbove } from "./compare";
+import { buildTable, columnLetter, pairColumns } from "./table";
 
 test("names the columns as Excel does", () => {
   expect([0, 25, 26, 701, 702, 16383].map(columnLetter)).toEqual([
@@ -82,6 +83,10 @@ test("pairs columns by name whatever their order, case and spaces", () => {
   const old = toTable([["Ref", "Unit  price", "Old"]]);
   const next = toTable([["New", " unit price ", "REF"]]);
   expect(pairColumns(old, next)).toEqual({
+    renamed: [
+      ["Unit price", "unit price"],
+      ["Ref", "REF"],
+    ],
     shared: [
       { name: "unit price", old: 1, new: 1 },
       { name: "REF", old: 0, new: 2 },
@@ -201,4 +206,43 @@ test("tells when the rows above the headers differ, whatever their shape", () =>
   expect(table("Martin").headerLine).toBe(5);
   expect(sameAbove(table("Martin"), table(" Martin"))).toBe(true);
   expect(sameAbove(table("Martin"), table("Petit"))).toBe(false);
+});
+
+test("sees a value that moves to another column, or another currency, above the headers", () => {
+  const table = (...row: Value[]) =>
+    toTable([
+      ["Account", "Debit", "Credit"],
+      row,
+      [null],
+      ["Ref", "Name", "City", "Price"],
+      ["A", "x", "Lyon", 1],
+      ["B", "y", "Metz", 2],
+    ]);
+  const bank = table("Bank", 100, null);
+  expect(bank.headerLine).toBe(4);
+  expect(sameAbove(bank, table("Bank", 100, null))).toBe(true);
+  expect(sameAbove(bank, table("Bank", null, 100))).toBe(false);
+  expect(sameAbove(table("Bank", "1.1", null), table("Bank", "1.10", null))).toBe(false);
+  const price = (z: string) => table("Bank", { v: 100, z }, null);
+  expect(sameAbove(price('0.00 "€"'), price('0.00 "$"'))).toBe(false);
+  expect(sameAbove(price('0.00 "€"'), table("Bank", "100,00 €", null))).toBe(true);
+});
+
+test("names the columns paired under another writing, and keeps the hour of a header", () => {
+  const { renamed } = pairColumns(
+    toTable([
+      ["Réf.", "P"],
+      [1, 2],
+    ]),
+    toTable([
+      ["REF", "P"],
+      [1, 2],
+    ]),
+  );
+  expect(renamed).toEqual([["Réf.", "REF"]]);
+  const hour = toTable([
+    [{ v: 46030.25, z: "dd/mm/yyyy hh:mm" }, "P"],
+    ["a", 1],
+  ]);
+  expect(hour.columns[0]?.name).toBe("2026-01-08 06:00:00");
 });

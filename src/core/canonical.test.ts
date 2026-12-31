@@ -103,6 +103,8 @@ test("compares dates by value, as dates, ISO texts or local texts", () => {
   expect(same([day("2025-12-25T18:00")], ["2025-12-25T18:00:00.000"])).toBe(true);
   expect(same(["2025-12-25 10:00:00.900"], ["2025-12-25 10:00:00.100"])).toBe(false);
   expect(same(["2025-12-25 10:00:00.5"], ["2025-12-25 10:00:00.500"])).toBe(true);
+  expect(same([day("2026-01-15T14:30")], ["1/15/2026 2:30 PM"])).toBe(true);
+  expect(same([day("2026-01-15T14:30")], ["1/15/2026 2:30 AM"])).toBe(false);
   // January 2 or February 1: only another date of the column can tell.
   const second = day("2026-01-02");
   expect(same([second], ["02/01/2026"])).toBe(false);

@@ -1,5 +1,6 @@
 import {
   type Canonical,
+  defaultOptions,
   type Options,
   type PairReaders,
   type Reader,
@@ -184,6 +185,26 @@ class RowComparer {
     });
     return changes.length ? changes : unchanged;
   }
+}
+
+/**
+ * True when the rows left above both headers hold the same values at the same places. A number
+ * written as text by a CSV is the same value, "1.1" and "1.10" are not.
+ */
+export function sameAbove(old: Table, next: Table) {
+  if (old.above.length !== next.above.length) return false;
+  const width = Math.max(0, ...[...old.above, ...next.above].map(({ cells }) => cells.length));
+  const shared = Array.from({ length: width }, (_, i) => ({ name: "", old: i, new: i }));
+  const rows = [
+    { ...old, rows: old.above },
+    { ...next, rows: next.above },
+  ] as const;
+  const comparer = new RowComparer(columnReaders(...rows, shared, defaultOptions), true);
+  const same = old.above.every((row, index) => {
+    const other = next.above[index];
+    return other !== undefined && !comparer.changes(row, other).length;
+  });
+  return same && comparer.rewritten.count === 0;
 }
 
 function firstUnsure(columns: ColumnReaders[]): Unsure {

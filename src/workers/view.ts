@@ -1,6 +1,6 @@
-import type { Alike, Comparison, Difference } from "../core/compare";
+import { type Alike, type Comparison, type Difference, sameAbove } from "../core/compare";
 import type { Cell, Row } from "../core/model";
-import { type Pairing, sameAbove, type Table } from "../core/table";
+import type { Pairing, Table } from "../core/table";
 import {
   type ConflictItem,
   type Filter,
@@ -33,6 +33,17 @@ function short(cell: Cell | undefined): Cell {
   return { t: "s", v: cell.v.slice(0, maximumText) + "..." };
 }
 
+/** Two long texts start where they begin to differ, or the page would show them equal. */
+function shortPair(old: Cell | undefined, next: Cell | undefined) {
+  const cells = { old: short(old), new: short(next) };
+  if (old?.t !== "s" || next?.t !== "s" || old.v === next.v) return cells;
+  let start = 0;
+  while (old.v[start] === next.v[start]) start++;
+  if (start < maximumText) return cells;
+  const cut = ({ v }: { v: string }) => short({ t: "s", v: "..." + v.slice(start - 40) });
+  return { old: cut(old), new: cut(next) };
+}
+
 function item({ status, old, new: next, changes }: Difference, result: Result): Item {
   const { shared, removed, added } = result.pairing;
   const row = next ?? old;
@@ -52,7 +63,7 @@ function item({ status, old, new: next, changes }: Difference, result: Result): 
       const pair = shared[change];
       if (!pair) return [];
       const { name: column } = pair;
-      return [{ column, old: short(old?.cells[pair.old]), new: short(next?.cells[pair.new]) }];
+      return [{ column, ...shortPair(old?.cells[pair.old], next?.cells[pair.new]) }];
     });
     return { ...base, changes: list, values: [], hidden: changes.length - list.length };
   }

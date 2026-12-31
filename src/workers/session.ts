@@ -67,6 +67,7 @@ class Session {
       shared,
       removed: pairing.removed.map(({ name }) => name),
       added: pairing.added.map(({ name }) => name),
+      renamed: pairing.renamed,
       suggested,
       keys: kept.length ? kept : suggested,
     };

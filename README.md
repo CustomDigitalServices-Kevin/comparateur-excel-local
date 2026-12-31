@@ -16,7 +16,7 @@ gratuit et distribué sous [licence MIT](LICENSE).
 
 | Cas                               | Règle                                                                                                                                                                                           |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ordre des lignes et des colonnes  | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules, des accents ni de la ponctuation                                                                    |
+| Ordre des lignes et des colonnes  | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules, des accents ni de la ponctuation, et la page nomme celles dont l'en-tête est écrit autrement        |
 | Clé dupliquée ou vide             | Toutes les lignes concernées, des deux côtés, sont mises à part avec leurs numéros. Une clé de plusieurs colonnes est vide si toutes le sont                                                    |
 | Nombres                           | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas, sauf deux monnaies ou unités différentes, comme 100 € et 100 $                    |
 | Dates                             | Comparées par valeur, y compris entre un classeur 1900 et un classeur 1904                                                                                                                      |
