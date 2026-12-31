@@ -121,3 +121,24 @@ test("pairs the headers that only differ by an accent or a punctuation mark", ()
   );
   expect(twice.shared).toEqual([]);
 });
+
+test("finds a header made of names and years below a title of two cells", () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ["A" + String(i), 2000 + i, 200 + i]);
+  const title = ["Supplier list", "Confidential"];
+  expect(toTable([title, ["Ref", 2024, 2025], ...rows]).headerLine).toBe(2);
+  expect(toTable([title, ["Ref", "2024", "01/2025"], ...rows]).headerLine).toBe(2);
+});
+
+test("keeps a header of texts that misses several names", () => {
+  const cities = ["Lyon", "Metz", "Lyon", "Nice"];
+  const rows = cities.map((city, i) => ["A0" + String(i), "n", city, "x" + city, "y"]);
+  const table = toTable([["Ref", "Name", "City"], ...rows]);
+  expect([table.headerLine, table.unnamed]).toEqual([1, ["D", "E"]]);
+  // A title of two cells above a full header stays a title.
+  expect(toTable([["Prices", "2025 list"], ["Ref", "Name", "City"], ...rows]).headerLine).toBe(2);
+});
+
+test("does not mix up Rate 1.5 and Rate 15", () => {
+  const { shared } = pairColumns(toTable([["Rate 1.5"], [1]]), toTable([["Rate 15"], [1]]));
+  expect(shared).toEqual([]);
+});

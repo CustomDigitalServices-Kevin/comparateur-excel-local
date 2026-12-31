@@ -14,17 +14,17 @@ gratuit et distribué sous [licence MIT](LICENSE).
 
 ### Règles de comparaison
 
-| Cas                               | Règle                                                                                                                                                                                  |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ordre des lignes et des colonnes  | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules, des accents ni de la ponctuation                                                           |
-| Clé dupliquée ou vide             | Toutes les lignes concernées, des deux côtés, sont mises à part avec leurs numéros. Une clé de plusieurs colonnes est vide si toutes le sont                                           |
-| Nombres                           | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas                                                                           |
-| Dates                             | Comparées par valeur, y compris entre un classeur 1900 et un classeur 1904                                                                                                             |
-| Nombre ou date stocké en texte    | Égal à la même valeur (option active par défaut). « 00127 », « 12 kg » et les nombres de plus de 15 chiffres restent des textes. Une date n'égale jamais un nombre sans format de date |
-| « 1,234 » ou « 02/01/2026 »       | Lu selon la notation prouvée par une autre valeur de la même colonne, dans le même fichier. Sans preuve, le texte reste un texte et la page vous demande comment le lire               |
-| Valeur égale, écriture différente | Comptée comme inchangée et annoncée avec un exemple : « 1.1 » et « 1.10 », ou 4,4 et « 4,40 € »                                                                                        |
-| Écritures d'Excel dans un CSV     | « 4,40 € », « 5 % », « 09:30 » et « VRAI » égalent le nombre, l'heure ou la valeur logique du classeur. Deux monnaies différentes ne sont jamais égales                                |
-| Espaces et majuscules             | Espaces de début et de fin ignorés par défaut, majuscules prises en compte par défaut. Les deux se règlent                                                                             |
+| Cas                               | Règle                                                                                                                                                                                           |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ordre des lignes et des colonnes  | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules, des accents ni de la ponctuation                                                                    |
+| Clé dupliquée ou vide             | Toutes les lignes concernées, des deux côtés, sont mises à part avec leurs numéros. Une clé de plusieurs colonnes est vide si toutes le sont                                                    |
+| Nombres                           | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas                                                                                    |
+| Dates                             | Comparées par valeur, y compris entre un classeur 1900 et un classeur 1904                                                                                                                      |
+| Nombre ou date stocké en texte    | Égal à la même valeur (option active par défaut). « 00127 », « 12 kg » et les nombres de plus de 15 chiffres restent des textes. Une date en texte n'égale jamais un nombre sans format de date |
+| « 1,234 » ou « 02/01/2026 »       | Lu selon la notation prouvée par une autre valeur de la même colonne, dans le même fichier. Sans preuve, le texte reste un texte et la page vous demande comment le lire                        |
+| Valeur égale, écriture différente | Comptée comme inchangée et annoncée avec un exemple : « 1.1 » et « 1.10 », ou 4,4 et « 4,40 € »                                                                                                 |
+| Écritures d'Excel dans un CSV     | « 4,40 € », « 5 % », « 09:30 » et « VRAI » égalent le nombre, l'heure ou la valeur logique du classeur. Deux monnaies différentes ne sont jamais égales                                         |
+| Espaces et majuscules             | Espaces de début et de fin ignorés par défaut, majuscules prises en compte par défaut. Les deux se règlent                                                                                      |
 
 ### Confidentialité
 
@@ -76,7 +76,7 @@ Compare two versions of a price list, an inventory or an export in your browser.
 The order of rows and columns has no effect. Every row with a duplicate or empty key is set aside on both
 sides with its row number. Numbers are compared by value on 15 significant digits, dates by value across
 the 1900 and 1904 calendars. A number or a date stored as text equals the same value (option on by
-default), but "00127" stays text, and a date never equals a number without a date format. "1,234" and
+default), but "00127" stays text, and a date in text never equals a number without a date format. "1,234" and
 "02/01/2026" are read with the notation proven by another value of the same column in the same file. Without
 proof they stay text and the page asks you how to read them. Equal values written differently, such as "1.1"
 and "1.10", count as unchanged and are announced with an example. The amounts, percentages, times and logical

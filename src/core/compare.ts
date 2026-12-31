@@ -6,9 +6,10 @@ import {
   readersOf,
   type Unsure,
 } from "./canonical";
+import { kindOf } from "./formats";
 import type { Cell, Row } from "./model";
 import type { Pair, Pairing, Table } from "./table";
-import { isWritingOf } from "./typed";
+import { isSameWriting, isWritingOf } from "./typed";
 
 export type Status = "modified" | "added" | "removed" | "unchanged";
 
@@ -38,7 +39,7 @@ export interface Comparison {
   changedCells: number;
   /** Equal values that are not written the same way: 1.1 and 1.10. */
   rewritten: Alike;
-  /** Equal values stored as a number or a date on one side and as text on the other. */
+  /** Equal values stored under two types: number, date or time, text. */
   retyped: Alike;
   unsure: Unsure;
 }
@@ -128,6 +129,8 @@ function findConflicts(old: Groups, next: Groups, keys: Pair[]) {
   return conflicts;
 }
 
+const isTimed = (format: string | undefined) => !["number", "percent"].includes(kindOf(format));
+
 const alike = (): Alike => ({ count: 0, example: null });
 
 function note(list: Alike, name: string, old: Cell, next: Cell) {
@@ -144,18 +147,21 @@ class RowComparer {
     private readonly readText: boolean,
   ) {}
 
-  /** A number or a logical value against the text that Excel writes for it. */
+  /** A value against the text that Excel writes for it, or two such texts. */
   private sameUnit({ read }: ColumnReaders, before: Cell, after: Cell) {
     if (!this.readText) return false;
+    if (before?.t === "s" && after?.t === "s") return isSameWriting(before, after, read);
     if (after?.t === "s") return isWritingOf(before, after, read[1]);
     return before?.t === "s" && isWritingOf(after, before, read[0]);
   }
 
   private differs(column: ColumnReaders, before: Cell, after: Cell) {
     const { pair, read, written } = column;
-    if (before?.t === after?.t && before?.v === after?.v && before?.t !== "s") return false;
+    if (before === after) return false;
     if (before?.t === "n" && after?.t === "n") {
-      return read[0]({ t: "n", v: before.v }) !== read[1]({ t: "n", v: after.v });
+      if (read[0]({ t: "n", v: before.v }) !== read[1]({ t: "n", v: after.v })) return true;
+      if (isTimed(before.z) !== isTimed(after.z)) note(this.retyped, pair.name, before, after);
+      return false;
     }
     if (read[0](before) !== read[1](after) && !this.sameUnit(column, before, after)) return true;
     if (!before || !after) return false;

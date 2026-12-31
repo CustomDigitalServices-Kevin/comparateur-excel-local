@@ -5,7 +5,7 @@ import { looksLike, reveal, show } from "../ui/show";
 import type { Report } from "../workers/protocol";
 
 /** What the counters alone would hide: a doubtful key, and equal values written differently. */
-export function Notices({ report }: { report: Report }) {
+export function Notices({ report, uncompared }: { report: Report; uncompared: string[] }) {
   const { t, language } = useLocale();
   const { counts, rows, rewritten, retyped } = report;
   const n = (value: number) => value.toLocaleString(language);
@@ -24,6 +24,11 @@ export function Notices({ report }: { report: Report }) {
   };
   return (
     <>
+      {uncompared.length > 0 && (
+        <p className="warning" data-testid="uncompared">
+          {fill(t.result.uncompared, { names: uncompared.join(" ; ") })}
+        </p>
+      )}
       {paired < smallest / 2 && (
         <p className="warning" data-testid="weak-key">
           {fill(t.result.weakKey, { n: n(paired), total: n(smallest) })}

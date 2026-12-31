@@ -139,7 +139,7 @@ function parse(text: string, separator: Separator, skipped: number) {
       break;
     }
     width = Math.max(width, cells.length);
-    rows.push({ cells, line: rows.length + skipped + 1 });
+    rows.push({ cells, line: rows.length + 1 });
     if (width * rows.length > limits.cells) {
       throw new CompareError("cells", [String(width * rows.length)]);
     }
@@ -173,6 +173,11 @@ function readRecords(content: string, skipped: number, explicit?: Separator) {
 
 export function readText(data: ArrayBuffer): Book {
   const { text, encoding } = decode(data);
+  // A binary file decodes as Western text, but no text holds these characters.
+  // eslint-disable-next-line no-control-regex
+  if (encoding === "windows-1252" && /[\x01-\x08\x0e-\x1a]/.test(text)) {
+    throw new CompareError("unsupported");
+  }
   const nul = text.indexOf("\0");
   if (nul >= 0) malformed(text, nul, 0);
   const marker = /^sep=([;,\t|])(?:\r\n|\n|\r|$)/i.exec(text);

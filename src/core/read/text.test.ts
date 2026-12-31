@@ -21,14 +21,14 @@ test("follows a sep= line and keeps the row numbers of Excel", () => {
   expect(separator).toBe(",");
   expect(rows).toEqual([
     {
-      line: 2,
+      line: 1,
       cells: [
         { t: "s", v: "a\nb" },
         { t: "s", v: "c;d" },
       ],
     },
-    { line: 3, cells: [null, null] },
-    { line: 4, cells: [{ t: "s", v: "e" }, null] },
+    { line: 2, cells: [null, null] },
+    { line: 3, cells: [{ t: "s", v: "e" }, null] },
   ]);
 });
 
@@ -63,4 +63,10 @@ test("reports an empty text and the budgets", () => {
   expect(() => grid(";".repeat(limits.columns))).toThrow("dimensions");
   expect(() => grid(";".repeat(999) + "\n".repeat(1501))).toThrow("cells");
   expect(() => grid("a" + "\n".repeat(limits.rows + 1))).toThrow("dimensions");
+});
+
+test("refuses a binary file instead of reading one odd column", async () => {
+  const { readFile } = await import("./index");
+  const data = Uint8Array.from([0x89, 0xff, 0x03, 0x41, 0xe9, 0x01, 0x42]).buffer;
+  await expect(readFile(data)).rejects.toMatchObject({ code: "unsupported" });
 });

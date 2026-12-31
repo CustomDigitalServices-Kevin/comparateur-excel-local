@@ -72,9 +72,11 @@ export const en: Dictionary<typeof fr> = {
     rewritten:
       'Cells with the same value but written differently, counted as unchanged: {n}. Example, {column}: {old} → {new}. To see them as modified, clear "Read numbers and dates stored as text".',
     retyped:
-      "Cells with the same value, a number or a date on one side and text on the other, counted as unchanged: {n}. Example, {column}: {old} → {new}.",
+      "Cells with the same value but another type (number, date or text), counted as unchanged: {n}. Example, {column}: {old} → {new}.",
     identicalButSkipped:
       "No difference between the compared rows, but others could not be compared: see the keys to check.",
+    uncompared:
+      "Some columns hold values below an empty header and are not compared. Check the header row in step 1. {names}.",
     identical: "No difference between the compared rows.",
     nothing: "No row in this category.",
     removedColumns: "Columns removed: {names}.",
@@ -156,7 +158,7 @@ export const en: Dictionary<typeof fr> = {
     skippedOld: "Not compared, old file",
     skippedNew: "Not compared, new file",
     rewritten: "Same value, written differently",
-    retyped: "Same value, number or date against text",
+    retyped: "Same value, another type",
     changedCells: "Modified cells",
     options: "Rules",
     legend: "Colors of the modified cells",

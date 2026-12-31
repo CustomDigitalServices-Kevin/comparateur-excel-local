@@ -47,3 +47,32 @@ test("joins two or three columns when none is enough", () => {
   const two = (change: number) => table(change).filter((row, i) => !i || row[2] === "I0");
   expect(suggest(two(0), two(1000))).toEqual(["Shop", "Month"]);
 });
+
+test("an amount or a date that is unique by chance does not hide the real key", () => {
+  const range = Array.from({ length: 40 }, (_, i) => i);
+  const keep = (header: Value[], row: (i: number) => Value[]) => {
+    const table = [header, ...range.map(row)];
+    return suggest(table, table);
+  };
+  expect(
+    keep(["N° commande", "Ligne", "Article", "Qté", "PU"], (i) => [
+      "C" + String(i >> 2),
+      (i % 4) + 1,
+      "a" + String(i % 9),
+      i % 7,
+      i + 0.5,
+    ]),
+  ).toEqual(["N° commande", "Ligne"]);
+  expect(
+    keep(["Nom", "Prénom", "Service", "Salaire", "Date d'entrée"], (i) => [
+      "n" + String(i % 8),
+      "p" + String(i >> 3),
+      "s" + String(i % 3),
+      2000 + i,
+      new Date(Date.UTC(2020, 0, i + 1)),
+    ]),
+  ).toEqual(["Nom", "Prénom"]);
+  expect(
+    keep(["Site", "Réf", "Qté"], (i) => ["S" + String(i % 2), "R" + String(i >> 1), 100 + i]),
+  ).toEqual(["Site", "Réf"]);
+});

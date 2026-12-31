@@ -70,9 +70,11 @@ export const fr = {
     rewritten:
       "Cellules de même valeur mais écrites autrement, comptées comme inchangées : {n}. Exemple, {column} : {old} → {new}. Pour les voir comme modifiées, décochez « Lire les nombres et les dates stockés en texte ».",
     retyped:
-      "Cellules de même valeur, nombre ou date d'un côté et texte de l'autre, comptées comme inchangées : {n}. Exemple, {column} : {old} → {new}.",
+      "Cellules de même valeur mais de type différent (nombre, date ou texte), comptées comme inchangées : {n}. Exemple, {column} : {old} → {new}.",
     identicalButSkipped:
       "Aucune différence entre les lignes comparées, mais d'autres n'ont pas pu l'être : voyez les clés à vérifier.",
+    uncompared:
+      "Des colonnes contiennent des valeurs sous un en-tête vide et ne sont pas comparées. Vérifiez la ligne des en-têtes à l'étape 1. {names}.",
     identical: "Aucune différence entre les lignes comparées.",
     nothing: "Aucune ligne dans cette catégorie.",
     removedColumns: "Colonnes supprimées : {names}.",
@@ -154,7 +156,7 @@ export const fr = {
     skippedOld: "Non comparée, ancien fichier",
     skippedNew: "Non comparée, nouveau fichier",
     rewritten: "Même valeur, écriture différente",
-    retyped: "Même valeur, nombre ou date contre texte",
+    retyped: "Même valeur, type différent",
     changedCells: "Cellules modifiées",
     options: "Règles",
     legend: "Couleurs des cellules modifiées",

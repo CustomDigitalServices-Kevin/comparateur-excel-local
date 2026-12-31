@@ -1,4 +1,4 @@
-import { type Canonical, defaultOptions } from "./canonical";
+import { type Canonical, defaultOptions, isDate } from "./canonical";
 import { type ColumnReaders, columnReaders, keyReaders } from "./compare";
 import type { Pairing, Table } from "./table";
 
@@ -16,9 +16,9 @@ interface Candidate {
 }
 
 const measure =
-  /\b(prix|price|montant|amount|total|qte|quantite|quantity|qty|stock|ca|solde|balance|cout|cost|tva|vat|remise|discount|valeur|value|taux|rate|poids|weight|salaire|salary|marge|margin|ventes|sales|revenue|nombre|heures|hours|duree|duration)\b/;
+  /\b(prix|price|montant|amount|total|qte|quantite|quantity|qty|stock|ca|solde|balance|cout|cost|tva|vat|remise|discount|valeur|value|pu|taux|rate|poids|weight|salaire|salary|marge|margin|ventes|sales|revenue|nombre|heures|hours|duree|duration)\b/;
 const identifier =
-  /\b(ref|reference|code|id|sku|ean|gtin|matricule|numero|number|no|cle|key|identifiant)\b/;
+  /\b(n|ref|reference|code|id|sku|ean|gtin|matricule|numero|number|no|cle|key|identifiant)\b/;
 
 /** Lower case without accents, so that a word is found whatever its writing. */
 const simple = (name: string) =>
@@ -33,7 +33,9 @@ function weightOf(name: string, table: Table, { pair, read }: ColumnReaders) {
   if (measure.test(name)) return identifier.test(name) ? 1 : 0.4;
   if (identifier.test(name)) return 1.2;
   const sample = table.rows.slice(0, 50).map(({ cells }) => read[1](cells[pair.new] ?? null));
-  return sample.some((value) => typeof value === "number") ? 0.7 : 1;
+  if (sample.some((value) => typeof value === "number")) return 0.7;
+  // A date can be unique by chance, but it seldom names a row on its own.
+  return sample.some((value) => typeof value === "string" && isDate(value)) ? 0.5 : 1;
 }
 
 function encode(old: Table, next: Table, column: ColumnReaders): Codes {
@@ -99,14 +101,21 @@ function evaluate(keys: number[], codes: Codes, columns: Codes[], weight: number
   return { keys, codes, matched: pairs.length, score };
 }
 
-const best = (list: Candidate[]) =>
-  list.reduce<Candidate | null>((top, item) => (top && top.score >= item.score ? top : item), null);
+const best = <T extends Candidate>(list: T[]) =>
+  list.reduce<T | null>((top, item) => (top && top.score >= item.score ? top : item), null);
 
 /** Adds one column at a time, up to three, while it pairs clearly more rows. */
-function combine(single: Candidate, columns: Codes[], usable: number[], rows: number) {
-  let kept = single;
+function combine(
+  single: Candidate & { weight: number },
+  columns: Codes[],
+  usable: number[],
+  rows: number,
+) {
+  // An amount that is unique by chance does not stop the search.
+  if (single.weight >= 1 && single.matched >= rows * 0.9) return single;
+  let kept: Candidate = single;
   let from = usable.map((index) => ({ keys: [index], codes: columns[index] }));
-  for (let size = 2; size <= 3 && kept.matched < rows * 0.9; size++) {
+  for (let size = 2; size <= 3 && (kept === single || kept.matched < rows * 0.9); size++) {
     const longer = from.flatMap(({ keys, codes }) =>
       usable
         .filter((index) => index > Math.max(...keys))
@@ -139,7 +148,7 @@ export function suggestKey(old: Table, next: Table, { shared }: Pairing): number
       if (!codes) return [];
       const weight = weightOf(names[index] ?? "", next, column);
       // The left column wins when two of them are nearly as good.
-      return evaluate([index], codes, columns, weight * (1 - index / 500));
+      return { ...evaluate([index], codes, columns, weight * (1 - index / 500)), weight };
     }),
   );
   if (!single) return [];

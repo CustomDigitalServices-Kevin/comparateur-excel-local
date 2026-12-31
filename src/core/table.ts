@@ -55,10 +55,46 @@ const holdsNumber = (row: Row) =>
     (cell) => cell && (cell.t === "n" || /^[-\d.,/:\s]*\d[-\d.,/:\s]*$/.test(String(cell.v))),
   );
 
+/** A year, a month or a date, as in the header of a budget. */
+function isPeriod(cell: Cell) {
+  if (cell?.t === "n") {
+    if (["date", "datetime"].includes(kindOf(cell.z))) return true;
+    return Number.isInteger(cell.v) && cell.v >= 1950 && cell.v <= 2100;
+  }
+  return cell?.t === "s" && /^\s*(\d{1,2}[-/.]){0,2}(19[5-9]|20\d)\d\s*$/.test(cell.v);
+}
+
+/** True when every number of the row is a period, while the rows below hold something else. */
+function namesPeriods(row: Row, below: Row[]) {
+  const columns = row.cells.flatMap((cell, index) =>
+    cell && holdsNumber({ line: 0, cells: [cell] }) ? [index] : [],
+  );
+  return (
+    columns.length > 0 &&
+    columns.every((index) => isPeriod(row.cells[index] ?? null)) &&
+    columns.some((index) => below.some(({ cells }) => cells[index] && !isPeriod(cells[index])))
+  );
+}
+
+/** True when a row holds the same kind of values as the ones below: repeated, or "A00" and "A01". */
+function looksLikeData(row: Row, below: Row[]) {
+  if (namesPeriods(row, below)) return false;
+  const shape = (cell: Cell) => String(cell?.v ?? "").replace(/\d/g, "0");
+  return (
+    holdsNumber(row) ||
+    row.cells.some((cell, index) => {
+      if (!cell) return false;
+      const others = below.flatMap(({ cells }) => cells[index] ?? []);
+      const coded = /\d/.test(String(cell.v));
+      return others.some((other) => other.v === cell.v || (coded && shape(other) === shape(cell)));
+    })
+  );
+}
+
 /**
  * The first row that is nearly as wide as the widest of the first ones: titles are narrower.
- * When that row holds a number, it may be the first data row below a header that misses a name:
- * the row just above is then preferred if it has at least two names, for half of the columns.
+ * When that row looks like the data below it, the header may just miss a few names: the row above
+ * is then preferred if it has at least two names, for half of the columns.
  */
 export function guessHeader(rows: Row[]) {
   const first = rows.filter(filled).slice(0, 20);
@@ -66,7 +102,8 @@ export function guessHeader(rows: Row[]) {
   const index = first.findIndex((row) => filled(row) >= widest * 0.8);
   const [found, above] = [first[index], first[index - 1]];
   const isHeader = above && !holdsNumber(above) && filled(above) >= Math.max(2, widest / 2);
-  return (found && isHeader && holdsNumber(found) ? above : found)?.line ?? 1;
+  const data = found && isHeader && looksLikeData(found, first.slice(index + 1));
+  return (data ? above : found)?.line ?? 1;
 }
 
 function uniqueName(name: string, used: Set<string>) {
@@ -109,7 +146,8 @@ export function buildTable(grid: Grid, headerLine = guessHeader(grid.rows)): Tab
 const loose = (name: string) =>
   name
     .normalize("NFD")
-    .replace(/[\p{M}\s._:*'’-]/gu, "")
+    // "1.5" and "15" are two names: a mark between two digits counts.
+    .replace(/\p{M}|(?<!\d)[\s._:*'’-]+|[\s._:*'’-]+(?!\d)/gu, "")
     .toLowerCase();
 
 /** Pairs the columns left alone when their names only differ by an accent or a punctuation mark. */

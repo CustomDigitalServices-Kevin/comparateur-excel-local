@@ -59,6 +59,7 @@ function round(value: number) {
 
 /** A date never equals a plain number: 45000 is not March 15, 2023 unless its cell is a date. */
 const dated = (value: number) => "\u0001" + String(value);
+export const isDate = (value: string) => value.startsWith("\u0001");
 
 function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
   const [year, month, date] = [Number(y), Number(m), Number(d)];
@@ -97,7 +98,10 @@ function readNumber(text: string, decimal: Decimal | null) {
       : digits(text, decimal)
     : (comma ?? point);
   if (value === null || significantDigits(value) > limits.precision) return null;
-  return round(Number(value));
+  const number = Number(value);
+  // Beyond what a number can hold, two different texts would become the same value.
+  if (!Number.isFinite(number) || (number === 0 && significantDigits(value) > 0)) return null;
+  return round(number);
 }
 
 function gather(cells: Iterable<Cell>): Evidence {

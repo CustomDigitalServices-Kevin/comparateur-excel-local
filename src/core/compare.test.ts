@@ -204,3 +204,51 @@ test("keeps apart the references that are the same number", () => {
   // Without such a pair, a reference stored as a number still finds its text.
   expect(compare([["Sku"], [1200]], [["Sku"], ["1 200"]]).counts.unchanged).toBe(1);
 });
+
+test("a French and an American CSV of the same table are equal", () => {
+  const header = ["Ref", "On", "Rate", "Price", "Hour"];
+  const french = [
+    header,
+    ["A", "VRAI", "10,5%", "7,68 €", "09:01"],
+    ["B", "FAUX", "2 %", "5 €", "10:00"],
+  ];
+  const english = [
+    header,
+    ["A", "TRUE", "10.5%", "€7.68", "9:01"],
+    ["B", "TRUE", "3%", "$5", "10:01"],
+  ];
+  const result = compare(french, english);
+  expect(result.list).toEqual([
+    ["unchanged", 2, 2],
+    ["modified", 3, 3, "On", "Rate", "Price", "Hour"],
+  ]);
+  expect(result.rewritten.count).toBe(4);
+});
+
+test("announces a date that became a plain number, and never merges huge numbers", () => {
+  const dated = compare(
+    [
+      ["Ref", "D"],
+      ["A", new Date("2025-12-25")],
+    ],
+    [
+      ["Ref", "D"],
+      ["A", 46016],
+    ],
+  );
+  expect([dated.counts.unchanged, dated.retyped.count]).toEqual([1, 1]);
+  const zeros = "0".repeat(400);
+  const huge = compare(
+    [
+      ["Ref", "N"],
+      ["A", "1" + zeros],
+      ["B", "0," + zeros + "1"],
+    ],
+    [
+      ["Ref", "N"],
+      ["A", "2" + zeros],
+      ["B", "0"],
+    ],
+  );
+  expect(huge.counts.modified).toBe(2);
+});

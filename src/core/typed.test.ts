@@ -69,3 +69,9 @@ test("a workbook equals its own CSV, and the page says so", () => {
     ]).counts.modified,
   ).toBe(1);
 });
+
+test("a very long text is refused at once", () => {
+  const start = performance.now();
+  expect(splitUnit("1" + " ".repeat(300_000) + "x")).toBeNull();
+  expect(performance.now() - start).toBeLessThan(200);
+});
