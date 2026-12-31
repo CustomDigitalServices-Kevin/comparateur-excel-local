@@ -8,19 +8,21 @@ export function describe({ code, details }: Failure, t: Messages) {
   return fill(t.errors[code], { detail, excerpt });
 }
 
-/** Columns without a header and filled rows above the header, with their file. */
-export function uncompared(info: Record<Side, SideInfo | null>, t: Messages) {
+/** Rows above the header of each file. */
+export function rowsAbove(info: Record<Side, SideInfo | null>, t: Messages) {
   return sides.flatMap((side) => {
-    const { above, unnamed = [] } = info[side]?.table ?? {};
-    const file = t.files[side];
-    const rows = above && {
-      n: String(above.count),
-      first: String(above.first),
-      last: String(above.last),
-    };
-    return [
-      ...(rows ? [fill(t.exports.rowsOf, { file, ...rows })] : []),
-      ...unnamed.map((name) => fill(t.exports.columnOf, { file, name })),
-    ];
+    const above = info[side]?.table?.above;
+    if (!above) return [];
+    const [first, last] = [String(above.first), String(above.last)];
+    return [fill(t.exports.rowsOf, { file: t.files[side], first, last })];
   });
+}
+
+/** Columns that hold values below an empty header, with their file. */
+export function unnamedColumns(info: Record<Side, SideInfo | null>, t: Messages) {
+  return sides.flatMap((side) =>
+    (info[side]?.table?.unnamed ?? []).map((name) =>
+      fill(t.exports.columnOf, { file: t.files[side], name }),
+    ),
+  );
 }

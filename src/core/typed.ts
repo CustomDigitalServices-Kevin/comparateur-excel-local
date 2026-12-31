@@ -24,11 +24,12 @@ export function splitUnit(text: string) {
   return { number: minus + number, unit };
 }
 
-/** Splits "100 kg" for a cell whose format prints "kg". */
+/** Splits "100 kg" for a cell whose format prints "kg". Spaces do not count. */
 function splitKnown(text: string, unit: string | null) {
   if (!unit) return null;
-  if (text.endsWith(unit)) return { number: text.slice(0, -unit.length).trim(), unit };
-  return text.startsWith(unit) ? { number: text.slice(unit.length).trim(), unit } : null;
+  const tight = text.replace(/\s/gu, "");
+  if (tight.endsWith(unit)) return { number: tight.slice(0, -unit.length), unit };
+  return tight.startsWith(unit) ? { number: tight.slice(unit.length), unit } : null;
 }
 
 /** Seconds of "9:30", "6:00 PM" or "36:00:00", or null. */
@@ -65,11 +66,18 @@ export function isWritingOf(cell: Cell, { v }: Text, readText: Reader): boolean 
   const kind = kindOf(cell.z);
   if (kind === "time" || kind === "duration") return Math.round(cell.v * 86_400) === clock(text);
   const unit = unitOf(cell.z);
-  const parts = splitKnown(text, unit) ?? splitUnit(text);
+  // Accounting formats write -5 as (5) and 0 as a dash.
+  const [, negative] = /^\((.+)\)$/.exec(text) ?? [];
+  const known = splitKnown(negative ?? text, unit);
+  if (known?.number === "-") return cell.v === 0;
+  const parts = known ?? splitUnit(negative ?? text);
   if (!parts || kind === "date" || kind === "datetime") return false;
-  const number = readText({ t: "s", v: parts.number });
-  if (typeof number !== "number") return false;
-  if (parts.unit === "%") return Number((number / 100).toPrecision(15)) === readNumber(cell.v);
+  const read = readText({ t: "s", v: parts.number });
+  if (typeof read !== "number") return false;
+  const number = negative === undefined ? read : -read;
+  // A format can print the sign % as a plain text: the number is then written as it is.
+  if (parts.unit === "%" && unit !== "%")
+    return Number((number / 100).toPrecision(15)) === readNumber(cell.v);
   return (unit === null || unit === unitName(parts.unit)) && number === readNumber(cell.v);
 }
 

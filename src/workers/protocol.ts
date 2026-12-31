@@ -37,8 +37,8 @@ export interface TableInfo {
   rows: number;
   columns: number;
   blankRows: number;
-  /** Rows with several values above the header: the first, the last, and how many. */
-  above: { first: number; last: number; count: number } | null;
+  /** First and last filled rows above the header. */
+  above: { first: number; last: number } | null;
   unnamed: string[];
   repeated: string[];
   missingFormulas: number;
@@ -110,6 +110,8 @@ export interface Report extends Pick<
   rows: { old: number; new: number };
   conflicts: ConflictItem[];
   conflictCount: number;
+  /** True when the rows above the headers, which are not compared, differ. */
+  aboveDiffers: boolean;
   page: Page;
 }
 

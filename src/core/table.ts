@@ -13,8 +13,8 @@ export interface Table {
   /** Rows below the header, without the blank ones. */
   rows: Row[];
   blankRows: number;
-  /** Rows above the header that hold several values: a title has one. They are not compared. */
-  above: number[];
+  /** Rows above the header, titles included, without the blank ones. They are not compared. */
+  above: Row[];
   /** Letters of the columns that hold values below an empty header. They are not compared. */
   unnamed: string[];
   /** Header names found several times. The next ones get a number. */
@@ -109,17 +109,20 @@ function usualWidth(rows: Row[]) {
 
 /**
  * The first row that is nearly as wide as the usual ones: titles are narrower. When that row looks
- * like the data below it, the header may just miss a few names: go up while the row above has at
- * least two values, for half of the columns.
+ * like the data below it, the header may just miss a few names: go up to the nearest row that is
+ * at least half as wide, as long as the row at hand looks like data.
  */
 export function guessHeader(rows: Row[]) {
   const first = rows.filter(filled).slice(0, 20);
   const width = usualWidth(first);
+  const least = width <= 2 ? 1 : Math.max(2, width / 2);
   let index = first.findIndex((row) => filled(row) >= width * 0.8);
-  for (; index > 0; index--) {
-    const [found, above] = [first[index], first[index - 1]];
-    if (!found || !above || filled(above) < Math.max(2, width / 2)) break;
-    if (!looksLikeData(found, first.slice(index + 1))) break;
+  for (;;) {
+    const found = first[index];
+    const wide = first.slice(0, Math.max(0, index)).map((row) => filled(row) >= least);
+    const above = wide.lastIndexOf(true);
+    if (!found || above < 0 || !looksLikeData(found, first.slice(index + 1))) break;
+    index = above;
   }
   return first[index]?.line ?? 1;
 }
@@ -142,7 +145,7 @@ export function buildTable(grid: Grid, headerLine = guessHeader(grid.rows)): Tab
     columns: [],
     rows,
     blankRows: below.length - rows.length,
-    above: grid.rows.slice(0, start).flatMap((row) => (filled(row) > 1 ? [row.line] : [])),
+    above: grid.rows.slice(0, start).filter(filled),
     unnamed: [],
     repeated: [],
   };
@@ -190,6 +193,15 @@ function pairLoosely(pairing: Pairing): Pairing {
     removed,
     added: added.filter(({ index }) => !paired.has(index)),
   };
+}
+
+/** True when the rows left above both headers say the same thing. */
+export function sameAbove(old: Table, next: Table) {
+  const text = ({ above }: Table) =>
+    JSON.stringify(
+      above.map(({ cells }) => cells.flatMap((cell) => String(cell?.v ?? "").trim() || [])),
+    );
+  return text(old) === text(next);
 }
 
 /** Pair the columns by header name, whatever their order, case, accents or punctuation. */

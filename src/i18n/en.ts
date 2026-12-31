@@ -26,6 +26,7 @@ export const en: Dictionary<typeof fr> = {
     summary: "Rows: {rows}. Columns: {columns}.",
     blank: "Blank rows ignored: {n}.",
     text: "Encoding {encoding}, separator: {separator}.",
+    above: "Above the headers, not compared: rows {first} to {last}.",
     missing:
       "Formulas saved without a result, read as empty: {n}. Open the workbook in Excel, save it, then load it again.",
     unnamed: "Columns without a header, not compared: {names}.",
@@ -75,6 +76,8 @@ export const en: Dictionary<typeof fr> = {
       "Cells with the same value but another type (number, date or text), counted as unchanged: {n}. Example, {column}: {old} → {new}.",
     identicalButSkipped:
       "No difference between the compared rows, but others could not be compared: see the keys to check.",
+    above:
+      "The rows above the headers are not compared, and they differ between the two files: {names}. If they hold data, correct the header row in step 1.",
     uncompared: "Left out of the comparison: {names}. Check the header row in step 1.",
     identical: "No difference between the compared rows.",
     nothing: "No row in this category.",
@@ -123,7 +126,7 @@ export const en: Dictionary<typeof fr> = {
     no: "no",
     sheetOf: "{name}, sheet {sheet}",
     columnOf: "{file}, column {name} without a header",
-    rowsOf: "{file}, {n} filled rows above the headers (rows {first} to {last})",
+    rowsOf: "{file}, rows {first} to {last} above the headers",
   },
   workbook: {
     sheets: {

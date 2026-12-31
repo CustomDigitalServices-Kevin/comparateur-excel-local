@@ -1,6 +1,6 @@
 import type { Alike, Comparison, Difference } from "../core/compare";
 import type { Cell, Row } from "../core/model";
-import type { Pairing, Table } from "../core/table";
+import { type Pairing, sameAbove, type Table } from "../core/table";
 import {
   type ConflictItem,
   type Filter,
@@ -112,13 +112,14 @@ export function reportOf(result: Result): Report {
         new: lineList(next),
       })),
     conflictCount: conflicts.length,
+    aboveDiffers: !sameAbove(result.old, result.new),
     page: pageOf(result, "all", 0),
   };
 }
 
-function above(lines: number[]) {
-  const [first, last] = [lines[0], lines.at(-1)];
-  return first === undefined || last === undefined ? null : { first, last, count: lines.length };
+function above(rows: Row[]) {
+  const [first, last] = [rows[0], rows.at(-1)];
+  return first && last ? { first: first.line, last: last.line } : null;
 }
 
 export function tableInfo(table: Table, grid: Grid): TableInfo {

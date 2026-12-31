@@ -286,8 +286,10 @@ test("a remark beside a row hides nothing, and rows left above the headers are a
   await page.getByTestId("header-new").fill("3");
   await page.getByTestId("header-new").press("Enter");
   await idle(page);
-  await expect(page.getByTestId("uncompared")).toContainText(
-    "Ancienne version, 2 lignes remplies au-dessus des en-têtes (lignes 1 à 2)",
+  // The change is above the header now: the page must not let it go unnoticed.
+  await expect(page.getByTestId("nothing")).toBeVisible();
+  await expect(page.getByTestId("above")).toContainText(
+    "Ancienne version, lignes 1 à 2 au-dessus des en-têtes",
   );
   await accessible(page);
   await fits(page);

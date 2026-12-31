@@ -41,12 +41,12 @@ function findUnit(format: string) {
   const plain = format.replace(/\[\$([^\]-]*)[^\]]*\]/g, '"$1"').replace(/_.|\*.|\[[^\]]*\]/g, "");
   let text = "";
   // Quoted and escaped characters are printed as they are: a semicolon there ends nothing.
-  for (const [part, quoted, escaped] of plain.matchAll(/"([^"]*)"|\\(.)|[^"\\]/g)) {
+  for (const [part, quoted, escaped] of plain.matchAll(/"([^"]*)"|\\(.)|general|[^"\\]/gi)) {
     if (part === ";") break;
-    text += quoted ?? escaped ?? part.replace(/[0#?.,/%@+Ee-]/, "");
+    text += quoted ?? escaped ?? part.replace(/^general$|[0#?.,/%@+E-]/i, "");
   }
   const unit = text.replace(/[\s()'-]/gu, "");
-  return unit && !/^general$/i.test(format) ? unitName(unit) : null;
+  return unit ? unitName(unit) : null;
 }
 
 /** Currency or unit that a number format prints beside the number, or null. */

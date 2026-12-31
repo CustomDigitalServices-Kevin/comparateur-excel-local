@@ -4,8 +4,15 @@ import { fill } from "../i18n/fill";
 import { looksLike, reveal, show } from "../ui/show";
 import type { Report } from "../workers/protocol";
 
-/** What the counters alone would hide: a doubtful key, and equal values written differently. */
-export function Notices({ report, uncompared }: { report: Report; uncompared: string[] }) {
+interface Props {
+  report: Report;
+  /** Rows above the headers and columns without a header, already named. */
+  above: string[];
+  unnamed: string[];
+}
+
+/** What the counters alone would hide: data left out, a doubtful key, values written differently. */
+export function Notices({ report, above, unnamed }: Props) {
   const { t, language } = useLocale();
   const { counts, rows, rewritten, retyped } = report;
   const n = (value: number) => value.toLocaleString(language);
@@ -24,9 +31,14 @@ export function Notices({ report, uncompared }: { report: Report; uncompared: st
   };
   return (
     <>
-      {uncompared.length > 0 && (
+      {report.aboveDiffers && (
+        <p className="warning" data-testid="above">
+          {fill(t.result.above, { names: above.join(" ; ") })}
+        </p>
+      )}
+      {unnamed.length > 0 && (
         <p className="warning" data-testid="uncompared">
-          {fill(t.result.uncompared, { names: uncompared.join(" ; ") })}
+          {fill(t.result.uncompared, { names: unnamed.join(" ; ") })}
         </p>
       )}
       {paired < smallest / 2 && (

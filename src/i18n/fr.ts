@@ -24,6 +24,7 @@ export const fr = {
     summary: "Lignes : {rows}. Colonnes : {columns}.",
     blank: "Lignes vides ignorées : {n}.",
     text: "Encodage {encoding}, séparateur : {separator}.",
+    above: "Au-dessus des en-têtes, non comparé : lignes {first} à {last}.",
     missing:
       "Formules enregistrées sans résultat, lues comme vides : {n}. Ouvrez le classeur dans Excel, enregistrez-le, puis rechargez-le.",
     unnamed: "Colonnes sans en-tête, non comparées : {names}.",
@@ -73,6 +74,8 @@ export const fr = {
       "Cellules de même valeur mais de type différent (nombre, date ou texte), comptées comme inchangées : {n}. Exemple, {column} : {old} → {new}.",
     identicalButSkipped:
       "Aucune différence entre les lignes comparées, mais d'autres n'ont pas pu l'être : voyez les clés à vérifier.",
+    above:
+      "Les lignes au-dessus des en-têtes ne sont pas comparées, et elles diffèrent d'un fichier à l'autre : {names}. Si elles contiennent des données, corrigez la ligne des en-têtes à l'étape 1.",
     uncompared:
       "Laissé hors de la comparaison : {names}. Vérifiez la ligne des en-têtes à l'étape 1.",
     identical: "Aucune différence entre les lignes comparées.",
@@ -122,7 +125,7 @@ export const fr = {
     no: "non",
     sheetOf: "{name}, feuille {sheet}",
     columnOf: "{file}, colonne {name} sans en-tête",
-    rowsOf: "{file}, {n} lignes remplies au-dessus des en-têtes (lignes {first} à {last})",
+    rowsOf: "{file}, lignes {first} à {last} au-dessus des en-têtes",
   },
   workbook: {
     sheets: {

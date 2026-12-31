@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { toGrid, toTable, type Value } from "../test/tables";
-import { buildTable, columnLetter, pairColumns } from "./table";
+import { buildTable, columnLetter, pairColumns, sameAbove } from "./table";
 
 test("names the columns as Excel does", () => {
   expect([0, 25, 26, 701, 702, 16383].map(columnLetter)).toEqual([
@@ -164,17 +164,41 @@ test("a remark beside some rows never turns a data row into the header", () => {
   ).toBe(1);
 });
 
-test("reports the filled rows above the header, but not the titles", () => {
+test("reports every filled row above the header", () => {
   const second = [
     ["Ref", "Name", "City", "Phone"],
     ["a", "b", "c", "d"],
     ["e", "f", "g", "h"],
   ];
   const table = toTable([["Title"], ["Ref", "Price"], ["A", 1], ["B", 2], [null], ...second]);
-  expect([table.headerLine, table.above]).toEqual([6, [2, 3, 4]]);
-  expect(toTable([["Title"], ...second]).above).toEqual([]);
+  expect([table.headerLine, table.above.map(({ line }) => line)]).toEqual([6, [1, 2, 3, 4]]);
+  expect(toTable(second).above).toEqual([]);
 });
 
 test("a minus sign in a header counts", () => {
   expect(pairColumns(toTable([["T -5"], [1]]), toTable([["T 5"], [1]])).shared).toEqual([]);
+});
+
+test("a list of one column with remarks keeps its header", () => {
+  const list = Array.from({ length: 12 }, (_, i): Value[] => ["DOS-" + String(100 + i)]);
+  for (const i of [4, 6, 9]) list[i]?.push("call back");
+  expect(toTable([["File"], ...list]).headerLine).toBe(1);
+  const gap = [
+    ["Ref", "Price"],
+    ["A", 1],
+    ["B"],
+    ["C", 3, "x"],
+    ["D", 4, "x"],
+    ["E", 5],
+    ["F", 6, "x"],
+  ];
+  expect(toTable(gap).headerLine).toBe(1);
+});
+
+test("tells when the rows above the headers differ, whatever their shape", () => {
+  const table = (name: string) =>
+    toTable([["Suppliers"], ["Durand"], [name], [null], ["Ref", "Price"], ["A", 1], ["B", 2]]);
+  expect(table("Martin").headerLine).toBe(5);
+  expect(sameAbove(table("Martin"), table(" Martin"))).toBe(true);
+  expect(sameAbove(table("Martin"), table("Petit"))).toBe(false);
 });

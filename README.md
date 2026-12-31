@@ -23,7 +23,7 @@ gratuit et distribué sous [licence MIT](LICENSE).
 | Nombre ou date stocké en texte    | Égal à la même valeur (option active par défaut). « 00127 », « 12 kg » et les nombres de plus de 15 chiffres restent des textes. Une date en texte n'égale jamais un nombre sans format de date |
 | « 1,234 » ou « 02/01/2026 »       | Lu selon la notation prouvée par une autre valeur de la même colonne, dans le même fichier. Sans preuve, le texte reste un texte et la page vous demande comment le lire                        |
 | Valeur égale, écriture différente | Comptée comme inchangée et annoncée avec un exemple : « 1.1 » et « 1.10 », ou 4,4 et « 4,40 € »                                                                                                 |
-| Écritures d'Excel dans un CSV     | « 4,40 € », « 5 % », « 09:30 » et « VRAI » égalent le nombre, l'heure ou la valeur logique du classeur. Deux monnaies différentes ne sont jamais égales                                         |
+| Écritures d'Excel dans un CSV     | « 4,40 € », « 5 % », « 09:30 » et « VRAI » égalent le nombre, l'heure ou la valeur logique du classeur. Deux monnaies affichées différemment ne sont jamais égales                              |
 | Espaces et majuscules             | Espaces de début et de fin ignorés par défaut, majuscules prises en compte par défaut. Les deux se règlent                                                                                      |
 
 ### Confidentialité
@@ -46,8 +46,8 @@ interdit les connexions réseau. Seule la langue de l'interface est mémorisée,
 - Une formule enregistrée sans résultat est lue comme vide, avec un avertissement.
 - Un CSV contient les valeurs telles qu'Excel les affiche : un prix de 4,456 affiché 4,46 € apparaît donc comme
   modifié face au classeur.
-- La ligne des en-têtes et la clé proposées sont des estimations : vérifiez-les. La page annonce les lignes remplies
-  au-dessus des en-têtes et les colonnes sans en-tête, qui ne sont pas comparées.
+- La ligne des en-têtes et la clé proposées sont des estimations : vérifiez-les. La page annonce les lignes
+  au-dessus des en-têtes, avec une alerte si elles diffèrent, et les colonnes sans en-tête, qui ne sont pas comparées.
 - L'encodage et le séparateur d'un CSV sont devinés. Une première ligne `sep=;` impose le séparateur.
 - Un texte de plus de 32 767 caractères est coupé dans l'export et marqué `[...]`. Le résumé et la page disent où.
 - Dans l'export, les dates prennent le format court de votre Excel. Un texte qui commence par `=`, `+`,
@@ -80,7 +80,7 @@ default), but "00127" stays text, and a date in text never equals a number witho
 "02/01/2026" are read with the notation proven by another value of the same column in the same file. Without
 proof they stay text and the page asks you how to read them. Equal values written differently, such as "1.1"
 and "1.10", count as unchanged and are announced with an example. The amounts, percentages, times and logical
-values that Excel writes in a CSV equal those of the workbook, but never across two currencies.
+values that Excel writes in a CSV equal those of the workbook, but never across two currencies shown differently.
 
 ### Privacy
 
@@ -96,8 +96,8 @@ Only the interface language is stored, in `localStorage`.
 - A formula saved without a result is read as empty, with a warning.
 - A CSV holds the values as Excel shows them: a price of 4.456 shown as €4.46 is reported as modified against
   the workbook.
-- The suggested header row and key are estimates: check them. The page announces the filled rows above the headers
-  and the columns without a header, which are not compared.
+- The suggested header row and key are estimates: check them. The page announces the rows above the headers,
+  with a warning when they differ, and the columns without a header, which are not compared.
 - The encoding and separator of a CSV are guessed. A first line `sep=;` sets the separator.
 - A text above 32,767 characters is cut in the export and marked `[...]`. The summary and the page tell where.
 - Exported dates use the short format of your Excel. A text that starts with `=`, `+`, `-`, `@` or a digit

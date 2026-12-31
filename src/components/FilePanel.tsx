@@ -60,12 +60,14 @@ function Notes({ info, side }: { info: SideInfo; side: Side }) {
   }
   if (!table) return null;
   const n = (value: number) => value.toLocaleString(language);
-  const { encoding, separator, unnamed, repeated, missingFormulas, blankRows } = table;
+  const { encoding, separator, unnamed, repeated, missingFormulas, blankRows, above } = table;
   return (
     <>
       <p data-testid={"info-" + side}>
         {fill(t.files.summary, { rows: n(table.rows), columns: n(table.columns) })}
         {blankRows > 0 && " " + fill(t.files.blank, { n: n(blankRows) })}
+        {above &&
+          " " + fill(t.files.above, { first: String(above.first), last: String(above.last) })}
       </p>
       {encoding && separator && (
         <p>{fill(t.files.text, { encoding, separator: t.separators[separator] })}</p>
