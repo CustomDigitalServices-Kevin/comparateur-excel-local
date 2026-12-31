@@ -1,8 +1,8 @@
-import type { Options } from "../core/canonical";
 import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
 import type { Compare } from "../ui/useCompare";
 import type { PairingInfo } from "../workers/protocol";
+import { Readings } from "./Readings";
 
 interface KeyProps {
   compare: Compare;
@@ -80,7 +80,7 @@ function KeyColumns({ compare, shared }: KeyProps) {
 export function KeyPanel({ compare, pairing }: { compare: Compare; pairing: PairingInfo }) {
   const { t } = useLocale();
   const { keys, options } = compare;
-  const check = (name: keyof Options, describedBy?: string) => (
+  const check = (name: "trim" | "ignoreCase" | "readText", describedBy?: string) => (
     <label className="check">
       <input
         type="checkbox"
@@ -115,6 +115,7 @@ export function KeyPanel({ compare, pairing }: { compare: Compare; pairing: Pair
             {check("ignoreCase")}
             {check("readText", "read-text-help")}
             <p id="read-text-help">{t.key.readTextHelp}</p>
+            <Readings compare={compare} />
           </fieldset>
         </>
       )}

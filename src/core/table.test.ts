@@ -90,3 +90,34 @@ test("pairs columns by name whatever their order, case and spaces", () => {
     added: [{ name: "New", index: 0 }],
   });
 });
+
+test("pairs the headers that only differ by an accent or a punctuation mark", () => {
+  const one = toTable([
+    ["Réf.", "Prix_HT", "Taux %", "Taux €", "N°"],
+    [1, 2, 3, 4, 5],
+  ]);
+  const two = toTable([
+    ["prix ht", "REF", "Taux", "Taux €", "N °"],
+    [1, 2, 3, 4, 5],
+  ]);
+  const { shared, removed, added } = pairColumns(one, two);
+  expect(shared.map((pair) => [pair.name, pair.old, pair.new])).toEqual([
+    ["prix ht", 1, 0],
+    ["REF", 0, 1],
+    ["Taux €", 3, 3],
+    ["N °", 4, 4],
+  ]);
+  expect([removed, added].map((list) => list.map(({ name }) => name))).toEqual([
+    ["Taux %"],
+    ["Taux"],
+  ]);
+  // Two candidates: nothing is paired by a guess.
+  const twice = pairColumns(
+    toTable([["Réf."], [1]]),
+    toTable([
+      ["Ref", "Réf"],
+      [1, 2],
+    ]),
+  );
+  expect(twice.shared).toEqual([]);
+});

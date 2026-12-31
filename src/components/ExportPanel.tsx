@@ -1,4 +1,3 @@
-import type { Options } from "../core/canonical";
 import { type Side, sides } from "../core/model";
 import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
@@ -14,15 +13,21 @@ export function ExportPanel({ compare }: { compare: Compare }) {
       const { name = "", sheet = null } = compare[side] ?? {};
       return sheet === null ? name : fill(t.exports.sheetOf, { name, sheet });
     };
-    const rule = (name: keyof Options) =>
+    const rule = (name: "trim" | "ignoreCase" | "readText") =>
       fill(t.exports.rule, {
         name: t.key[name],
         value: options[name] ? t.exports.yes : t.exports.no,
       });
+    const { decimal, order } = options;
+    const chosen = (name: string, value: string) => fill(t.exports.rule, { name, value });
+    const readings = [
+      ...(decimal ? [chosen(t.key.decimal, t.key.decimals[decimal])] : []),
+      ...(order ? [chosen(t.key.order, t.key.orders[order])] : []),
+    ];
     return {
       labels: t.workbook,
       sources: { old: source("old"), new: source("new") },
-      options: [rule("trim"), rule("ignoreCase"), rule("readText")].join(". "),
+      options: [rule("trim"), rule("ignoreCase"), rule("readText"), ...readings].join(". "),
       uncompared: sides.flatMap((side) =>
         (compare[side]?.table?.unnamed ?? []).map((name) =>
           fill(t.exports.columnOf, { file: t.files[side], name }),

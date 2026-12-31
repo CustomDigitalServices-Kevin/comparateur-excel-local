@@ -1,23 +1,24 @@
 import { expect, it, test } from "vitest";
-import { type Canonical, defaultOptions, type Options, readers } from "./canonical";
+import { type Canonical, defaultOptions, type Options, readersOf } from "./canonical";
+import { toSerial } from "./formats";
 import type { Cell } from "./model";
 
-const cell = (value: string | number | boolean | null): Cell => {
+type Value = string | number | boolean | null | Date;
+
+/** A Date stands for a cell with a date format. */
+const cell = (value: Value): Cell => {
+  if (value instanceof Date) return { t: "n", v: toSerial(value.getTime()), z: "dd/mm/yyyy" };
   if (typeof value === "string") return { t: "s", v: value };
   if (typeof value === "number") return { t: "n", v: value };
   return value === null ? null : { t: "b", v: value };
 };
+const day = (text: string) => new Date(text + (text.includes("T") ? "Z" : "T00:00Z"));
 
 /** Canonical values of the first cell on each side, read with the rest of both columns. */
-function read(
-  old: (string | number | boolean | null)[],
-  next: (string | number | boolean | null)[],
-  changes: Partial<Options> = {},
-): [Canonical, Canonical] {
+function read(old: Value[], next: Value[], changes: Partial<Options> = {}): [Canonical, Canonical] {
   const [a, b] = [old.map(cell), next.map(cell)];
-  const [pair] = readers([{ old: a, new: b }], { ...defaultOptions, ...changes });
-  if (!pair) throw new Error("Missing readers");
-  return [pair[0](a[0] ?? null), pair[1](b[0] ?? null)];
+  const pair = readersOf({ old: a, new: b }, { ...defaultOptions, ...changes });
+  return [pair.read[0](a[0] ?? null), pair.read[1](b[0] ?? null)];
 }
 const same = (...args: Parameters<typeof read>) => {
   const [a, b] = read(...args);
@@ -51,68 +52,71 @@ it.each([
   expect(same([value], [text])).toBe(false);
 });
 
-test("reads 1,234 only when the column proves its notation", () => {
+test("reads 1,234 only when its own column proves its notation", () => {
   // Nothing tells whether 1,234 is 1.234 or 1234: it stays a text.
   expect(read([1234], ["1,234"])).toEqual([1234, "1,234"]);
   expect(read([1234], ["1,234", "0.5"])).toEqual([1234, 1234]);
   expect(read([1.234], ["1,234", "0,5"])).toEqual([1.234, 1.234]);
-  // The other side gives the notation of a side without proof.
-  expect(read(["1,234", "0,5"], ["1,234"])).toEqual([1.234, 1.234]);
   // Each side has its own notation.
   expect(read(["1,234", "0,5"], ["1.234", "0.5"])).toEqual([1.234, 1.234]);
+  // One side cannot lend its proof to the other: both keep their doubtful texts.
+  expect(read(["1,5", "0,25"], ["1,500"])).toEqual([1.5, "1,500"]);
+  expect(read(["1,234", "0,5"], ["1,234"])).toEqual(["1,234", "1,234"]);
   // A side that contradicts itself proves nothing, and equal texts stay equal.
   expect(read(["1,234", "0,5", "0.5"], ["1,234", "0,5"])).toEqual(["1,234", "1,234"]);
 });
 
-test("a column without proof follows the other columns of its file", () => {
-  const text = (...list: string[]) => list.map(cell);
-  const read = (old: Cell[][], next: Cell[][]) => {
-    const pairs = old.map((cells, index) => ({ old: cells, new: next[index] ?? [] }));
-    const [first] = readers(pairs, defaultOptions);
-    return [first?.[0](old[0]?.[0] ?? null), first?.[1](next[0]?.[0] ?? null)];
-  };
-  const typed = [cell(2500)];
-  expect(read([text("2,500"), text("0.45")], [typed, typed])).toEqual([2500, 2500]);
-  expect(read([text("2,500"), text("0,45")], [typed, typed])).toEqual([2.5, 2500]);
-  // A file that uses both notations proves nothing.
-  expect(read([text("2,500"), text("0,45", "0.45")], [typed, typed])).toEqual(["2,500", 2500]);
+test("reads the doubtful texts as the user says, never against a proof", () => {
+  expect(read([1234], ["1,234"], { decimal: "point" })).toEqual([1234, 1234]);
+  expect(read([1.234], ["1,234"], { decimal: "comma" })).toEqual([1.234, 1.234]);
+  expect(read(["1,234", "0,5"], ["1,234"], { decimal: "point" })).toEqual([1.234, 1234]);
+  expect(same([day("2026-01-02")], ["02/01/2026"], { order: "DMY" })).toBe(true);
+  expect(same([day("2026-02-01")], ["02/01/2026"], { order: "MDY" })).toBe(true);
 });
 
-test("a side reads its own file before the other side", () => {
-  const read = (old: string[][], next: string[][]) => {
-    const pairs = old.map((list, index) => ({
-      old: list.map(cell),
-      new: (next[index] ?? []).map(cell),
-    }));
-    const [first] = readers(pairs, defaultOptions);
-    return [first?.[0](cell(old[0]?.[0] ?? null)), first?.[1](cell(next[0]?.[0] ?? null))];
-  };
-  // The old file writes 12,50, so its 1,234 is 1.234 even when the new column writes 2.5.
-  expect(read([["1,234"], ["12,50"]], [["1234", "2.5"], ["12.50"]])).toEqual([1.234, 1234]);
-  expect(read([["1,234"], ["12,50"]], [["1.234", "2.5"], ["12.50"]])).toEqual([1.234, 1.234]);
-  const [day, month] = read(
-    [["02/01/2026"], ["25/12/2025"]],
-    [["02/01/2026", "01/25/2026"], ["12/25/2025"]],
+test("names a doubtful text only when nothing settles it", () => {
+  const unsure = (old: Value[], next: Value[]) =>
+    readersOf({ old: old.map(cell), new: next.map(cell) }, defaultOptions).unsure;
+  expect(unsure(["1,234"], [1234])).toEqual({ number: "1,234", date: null });
+  expect(unsure(["1,234", "0,5"], [1234])).toEqual({ number: null, date: null });
+  expect(unsure(["a"], ["02/01/2026"])).toEqual({ number: null, date: "02/01/2026" });
+  expect(unsure(["01/01/2026"], ["02/01/2026", "25/12/2025"])).toEqual({
+    number: null,
+    date: null,
+  });
+});
+
+test("an exact reader keeps the numbers that are not plainly written", () => {
+  const { exact } = readersOf({ old: [], new: [] }, defaultOptions);
+  const values = ["12.1", "12,1", "12.10", "1 234", "1234", "2025-12-25"].map((v) =>
+    exact[0](cell(v)),
   );
-  // January 2 against February 1.
-  expect([day, month]).toEqual([46024, 46054]);
+  expect(values).toEqual([12.1, 12.1, "12.10", "1 234", 1234, expect.stringContaining("46016")]);
 });
 
-test("compares dates by value, as numbers, ISO texts or local texts", () => {
-  // December 25, 2025 is 39448 + 6568 days after January 1, 2008.
-  expect(read([46016], ["2025-12-25"])).toEqual([46016, 46016]);
-  expect(same([46016], ["25/12/2025"])).toBe(true);
-  expect(same([46016], ["12/25/2025"])).toBe(true);
-  expect(same([46016.75], ["25.12.2025 18:00"])).toBe(true);
-  expect(same([46016.75], ["2025-12-25T18:00:00.000"])).toBe(true);
+test("compares dates by value, as dates, ISO texts or local texts", () => {
+  const christmas = day("2025-12-25");
+  for (const text of ["2025-12-25", "25/12/2025", "12/25/2025"]) {
+    expect(same([christmas], [text]), text).toBe(true);
+  }
+  expect(same([day("2025-12-25T18:00")], ["25.12.2025 18:00"])).toBe(true);
+  expect(same([day("2025-12-25T18:00")], ["2025-12-25T18:00:00.000"])).toBe(true);
   expect(same(["2025-12-25 10:00:00.900"], ["2025-12-25 10:00:00.100"])).toBe(false);
   expect(same(["2025-12-25 10:00:00.5"], ["2025-12-25 10:00:00.500"])).toBe(true);
-  // January 2 or February 1: only another date of the column can tell. January 2, 2026 is 46024.
-  expect(read([46024], ["02/01/2026"])).toEqual([46024, "02/01/2026"]);
-  expect(read([46024], ["02/01/2026", "25/12/2025"])).toEqual([46024, 46024]);
-  expect(read([46024], ["01/02/2026", "12/25/2025"])).toEqual([46024, 46024]);
+  // January 2 or February 1: only another date of the column can tell.
+  const second = day("2026-01-02");
+  expect(same([second], ["02/01/2026"])).toBe(false);
+  expect(same([second], ["02/01/2026", "25/12/2025"])).toBe(true);
+  expect(same([second], ["01/02/2026", "12/25/2025"])).toBe(true);
   // January 1 reads the same way in both orders.
-  expect(read([46023], ["01/01/2026"])).toEqual([46023, 46023]);
+  expect(same([day("2026-01-01")], ["01/01/2026"])).toBe(true);
+});
+
+test("a plain number is not a date", () => {
+  // 46016 is the number behind December 25, 2025, but this cell shows 46016.
+  expect(same([46016], ["25/12/2025"])).toBe(false);
+  expect(same([46016], ["46016"])).toBe(true);
+  expect(same([day("2025-12-25")], ["46016"])).toBe(false);
 });
 
 it.each(["2025-02-30", "31/04/2025", "2025-13-01", "2025-12-25 24:00", "1899-12-31"])(

@@ -105,7 +105,36 @@ export function buildTable(grid: Grid, headerLine = guessHeader(grid.rows)): Tab
   return table;
 }
 
-/** Pair the columns by header name, whatever their order, case or outer spaces. */
+/** "Réf." and "REF", or "Prix_HT" and "Prix HT". Signs such as € or % are kept. */
+const loose = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\p{M}\s._:*'’-]/gu, "")
+    .toLowerCase();
+
+/** Pairs the columns left alone when their names only differ by an accent or a punctuation mark. */
+function pairLoosely(pairing: Pairing): Pairing {
+  const { shared, removed, added } = pairing;
+  const single = (columns: Column[], name: string) => {
+    const [found, other] = columns.filter((column) => loose(column.name) === name);
+    return name && !other ? found : undefined;
+  };
+  for (const column of added) {
+    const name = loose(column.name);
+    const match = single(removed, name);
+    if (!match || single(added, name) !== column) continue;
+    shared.push({ name: column.name, old: match.index, new: column.index });
+    removed.splice(removed.indexOf(match), 1);
+  }
+  const paired = new Set(shared.map((pair) => pair.new));
+  return {
+    shared: shared.sort((a, b) => a.new - b.new),
+    removed,
+    added: added.filter(({ index }) => !paired.has(index)),
+  };
+}
+
+/** Pair the columns by header name, whatever their order, case, accents or punctuation. */
 export function pairColumns(old: Table, next: Table): Pairing {
   const names = new Map(old.columns.map((column) => [column.name.toLowerCase(), column]));
   const pairing: Pairing = { shared: [], removed: [], added: [] };
@@ -117,5 +146,5 @@ export function pairColumns(old: Table, next: Table): Pairing {
     names.delete(key);
   }
   pairing.removed = [...names.values()];
-  return pairing;
+  return pairLoosely(pairing);
 }

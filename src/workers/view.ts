@@ -1,4 +1,4 @@
-import type { Comparison, Difference } from "../core/compare";
+import type { Alike, Comparison, Difference } from "../core/compare";
 import type { Cell, Row } from "../core/model";
 import type { Pairing, Table } from "../core/table";
 import {
@@ -88,12 +88,20 @@ function lineList(rows: Row[]): LineList {
   return { lines, hidden: rows.length - lines.length };
 }
 
+const shortAlike = ({ count, example }: Alike): Alike => ({
+  count,
+  example: example && { ...example, old: short(example.old), new: short(example.new) },
+});
+
 export function reportOf(result: Result): Report {
-  const { counts, skipped, changedCells, conflicts } = result.comparison;
+  const { counts, skipped, changedCells, conflicts, unsure } = result.comparison;
   return {
     counts,
     skipped,
     changedCells,
+    rewritten: shortAlike(result.comparison.rewritten),
+    retyped: shortAlike(result.comparison.retyped),
+    unsure,
     rows: { old: result.old.rows.length, new: result.new.rows.length },
     conflicts: conflicts
       .slice(0, shownConflicts)

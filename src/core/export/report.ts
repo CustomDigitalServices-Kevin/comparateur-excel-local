@@ -29,6 +29,8 @@ export interface Labels {
   skippedOld: string;
   skippedNew: string;
   changedCells: string;
+  rewritten: string;
+  retyped: string;
   options: string;
   legend: string;
   legendOld: string;
@@ -128,6 +130,8 @@ function summarySheet(input: ReportInput): Sheet {
       count(labels.skippedOld, skipped.old, "skipped"),
       count(labels.skippedNew, skipped.new, "skipped"),
       count(labels.changedCells, changedCells),
+      count(labels.rewritten, comparison.rewritten.count),
+      count(labels.retyped, comparison.retyped.count),
       ...(changedCells > limits.rows - 1 ? [line(labels.sheets.changes, labels.truncated)] : []),
       ...(cut ? [line(labels.cutTexts, cut)] : []),
       [],

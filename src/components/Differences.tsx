@@ -1,7 +1,8 @@
 import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
-import { revealSpaces, show } from "../ui/show";
+import { looksLike, reveal, show } from "../ui/show";
 import type { Compare } from "../ui/useCompare";
+import { Notices } from "./Notices";
 import type { Cell } from "../core/model";
 import type { Change, Filter, Item, PairingInfo, Report } from "../workers/protocol";
 
@@ -13,9 +14,9 @@ function ChangeLine({ change }: { change: Change }) {
   let after = show(change.new, language);
   // "12" and 12, or "a" and "a ", would look the same.
   const typed = change.old && change.new && change.old.t !== change.new.t;
-  if (before !== after && before.trim() === after.trim()) {
-    before = revealSpaces(before);
-    after = revealSpaces(after);
+  if (before !== after && looksLike(before, after)) {
+    before = reveal(before);
+    after = reveal(after);
   }
   const value = (text: string, cell: Cell) => (
     <>
@@ -177,6 +178,7 @@ export function Differences({ compare, report, pairing }: Props) {
           skippedNew: n(skipped.new),
         })}
       </p>
+      <Notices report={report} />
       {pairing.added.length > 0 && (
         <p className="columns" data-testid="columns-added">
           {fill(t.result.addedColumns, { names: pairing.added.join(", ") })}
@@ -191,7 +193,11 @@ export function Differences({ compare, report, pairing }: Props) {
         <Rows items={page.items} keyName={names} />
       ) : (
         <p data-testid="nothing">
-          {page.filter === "all" && none ? t.result.identical : t.result.nothing}
+          {page.filter !== "all" || !none
+            ? t.result.nothing
+            : skipped.old + skipped.new > 0
+              ? t.result.identicalButSkipped
+              : t.result.identical}
         </p>
       )}
       <Pager compare={compare} report={report} />

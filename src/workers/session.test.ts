@@ -39,7 +39,7 @@ for (const language of ["fr", "en"] as const) {
       ).toBeNull();
       const { pairing } = await send({ type: "open", side: "new", file: files.new }, "side");
       expect(pairing).toMatchObject({
-        suggested: 0,
+        suggested: [0],
         removed: [expect.any(String)],
         added: [expect.any(String)],
       });

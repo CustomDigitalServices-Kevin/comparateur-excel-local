@@ -1,14 +1,17 @@
+import { toSerial } from "../core/formats";
 import type { Cell, Grid } from "../core/model";
 import { compareTables } from "../core/compare";
 import { defaultOptions, type Options } from "../core/canonical";
 import { buildTable, pairColumns, type Table } from "../core/table";
 
-export type Value = string | number | boolean | null;
+/** A Date stands for a cell with a date format. */
+export type Value = string | number | boolean | null | Date;
 
 export function toGrid(rows: Value[][]): Grid {
   const width = Math.max(...rows.map((row) => row.length));
   const cell = (v: Value | undefined): Cell => {
     if (v === null || v === undefined) return null;
+    if (v instanceof Date) return { t: "n", v: toSerial(v.getTime()), z: "dd/mm/yyyy" };
     if (typeof v === "string") return { t: "s", v };
     return typeof v === "number" ? { t: "n", v } : { t: "b", v };
   };

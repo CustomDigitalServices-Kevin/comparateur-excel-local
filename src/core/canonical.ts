@@ -1,6 +1,7 @@
-import { toSerial } from "./formats";
+import { kindOf, toSerial } from "./formats";
 import { limits } from "./limits";
 import type { Cell } from "./model";
+import { splitUnit } from "./typed";
 import { type Decimal, digits, significantDigits } from "./numbers";
 
 export interface Options {
@@ -8,24 +9,42 @@ export interface Options {
   trim: boolean;
   /** Read the numbers and the dates stored as text. */
   readText: boolean;
+  /** Reading of "1,234" when its column proves nothing. Null keeps it as text. */
+  decimal: Decimal | null;
+  /** Reading of "02/01/2026" when its column proves nothing. Null keeps it as text. */
+  order: Order | null;
 }
 
-export const defaultOptions: Options = { ignoreCase: false, trim: true, readText: true };
+export const defaultOptions: Options = {
+  ignoreCase: false,
+  trim: true,
+  readText: true,
+  decimal: null,
+  order: null,
+};
 
 /** Two cells hold the same value when their canonical values are strictly equal. */
 export type Canonical = string | number | boolean | null;
 export type Reader = (cell: Cell) => Canonical;
 
-type Order = "DMY" | "MDY";
+export type Order = "DMY" | "MDY";
 interface Notation {
   decimal: Decimal | null;
   order: Order | null;
 }
 
-/** Notations that at least one text of a column proves. */
+/** What the texts of one side of a column prove, and a text that can be read in two ways. */
 interface Evidence {
   decimals: Set<Decimal>;
   orders: Set<Order>;
+  number: string | null;
+  date: string | null;
+}
+
+/** Texts with two readings that nothing in their column settles. */
+export interface Unsure {
+  number: string | null;
+  date: string | null;
 }
 
 const clock = "(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}(?:\\.\\d+)?))?)?$";
@@ -38,6 +57,9 @@ function round(value: number) {
   return Number(value.toPrecision(limits.precision));
 }
 
+/** A date never equals a plain number: 45000 is not March 15, 2023 unless its cell is a date. */
+const dated = (value: number) => "\u0001" + String(value);
+
 function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
   const [year, month, date] = [Number(y), Number(m), Number(d)];
   const [hours, minutes, seconds] = [Number(h), Number(min), Number(s)];
@@ -45,7 +67,7 @@ function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
   const time = Date.UTC(year, month - 1, date);
   const back = new Date(time);
   if (back.getUTCMonth() !== month - 1 || back.getUTCDate() !== date) return null;
-  return round(toSerial(time) + (hours * 3600 + minutes * 60 + seconds) / 86_400);
+  return dated(round(toSerial(time) + (hours * 3600 + minutes * 60 + seconds) / 86_400));
 }
 
 function readDate(text: string, order: Order | null) {
@@ -62,26 +84,45 @@ function readDate(text: string, order: Order | null) {
   return order === "MDY" ? serial(y, a, b, ...time) : serial(y, b, a, ...time);
 }
 
+/** "1,234" is 1.234 in French and 1234 in English: only the rest of its column can tell. */
+const isAmbiguous = (comma: string | null, point: string | null) =>
+  comma !== null && point !== null && comma !== point;
+
 function readNumber(text: string, decimal: Decimal | null) {
   const comma = digits(text, "comma");
   const point = digits(text, "point");
-  // "1,234" is 1.234 in French and 1234 in English: only the rest of the column can tell.
-  const ambiguous = comma !== null && point !== null && comma !== point;
-  const value = ambiguous ? (decimal === null ? null : digits(text, decimal)) : (comma ?? point);
+  const value = isAmbiguous(comma, point)
+    ? decimal === null
+      ? null
+      : digits(text, decimal)
+    : (comma ?? point);
   if (value === null || significantDigits(value) > limits.precision) return null;
   return round(Number(value));
 }
 
 function gather(cells: Iterable<Cell>): Evidence {
-  const evidence: Evidence = { decimals: new Set(), orders: new Set() };
+  const evidence: Evidence = {
+    decimals: new Set(),
+    orders: new Set(),
+    number: null,
+    date: null,
+  };
   for (const cell of cells) {
-    if (cell?.t !== "s" || !/^\s*-?\d/.test(cell.v)) continue;
-    const text = cell.v.trim();
+    if (cell?.t !== "s") continue;
+    // The number of "1 234,50 €" proves a notation too.
+    const text = /^\s*-?\d/.test(cell.v)
+      ? (splitUnit(cell.v)?.number ?? cell.v.trim())
+      : splitUnit(cell.v)?.number;
+    if (!text) continue;
     const comma = digits(text, "comma");
     const point = digits(text, "point");
     if (comma !== null && point === null) evidence.decimals.add("comma");
     if (point !== null && comma === null) evidence.decimals.add("point");
+    if (isAmbiguous(comma, point)) evidence.number ??= text;
     const date = local.exec(text);
+    if (date && Math.max(Number(date[1]), Number(date[3])) <= 12 && date[1] !== date[3]) {
+      evidence.date ??= text;
+    }
     if (date && Number(date[1]) > 12) evidence.orders.add("DMY");
     if (date && Number(date[3]) > 12) evidence.orders.add("MDY");
   }
@@ -95,39 +136,42 @@ function only<T>(proofs: Set<T>): T | null {
 }
 
 /**
- * One notation per side: the one its column proves, else its file, else the other side. When a
- * column contradicts itself, or a file while no column proves anything, neither side is trusted:
- * an uncertain text then stays text on both sides.
+ * One notation per side, proven by the texts of the column on that side and by nothing else:
+ * another column or the other file would only be a guess, able to hide a real change. When one
+ * side needs a proof it does not have, the user's choice applies, or the uncertain texts of both
+ * sides stay texts.
  */
-function resolve<T>(columns: [Set<T>, Set<T>], files: [Set<T>, Set<T>]): [T | null, T | null] {
-  const proofs = columns.some(({ size }) => size) ? columns : files;
-  if (proofs.some(({ size }) => size > 1)) return [null, null];
-  const old = only(columns[0]) ?? only(files[0]);
-  const next = only(columns[1]) ?? only(files[1]);
-  return [old ?? next, next ?? old];
+function resolve<T>(sides: [Set<T>, Set<T>], needed: [boolean, boolean], choice: T | null) {
+  const [old, next] = [only(sides[0]), only(sides[1])];
+  const lacks = (needed[0] && old === null) || (needed[1] && next === null);
+  const notations: [T | null, T | null] =
+    lacks && choice === null ? [null, null] : [old ?? choice, next ?? choice];
+  return { lacks, notations };
 }
 
-function reader(options: Options, notation: Notation): Reader {
+/** "12.10" and "1 234" are not the plain writing of a number, "12.1" and "1234,5" are. */
+const isPlain = (text: string, value: Canonical) => text.replace(",", ".") === String(value);
+
+/** An exact reader keeps every number that is not written plainly as text. */
+function reader(options: Options, notation: Notation, exact = false): Reader {
   return (cell) => {
     if (!cell) return null;
-    if (cell.t === "n") return round(cell.v);
+    if (cell.t === "n") {
+      const kind = kindOf(cell.z);
+      return kind === "date" || kind === "datetime" ? dated(round(cell.v)) : round(cell.v);
+    }
     if (cell.t === "b") return cell.v;
     const text = options.trim ? cell.v.trim() : cell.v;
     if (!text) return null;
     if (options.readText && cell.t === "s" && /^-?\d/.test(text)) {
-      const value = readNumber(text, notation.decimal) ?? readDate(text, notation.order);
-      if (value !== null) return value;
+      const value = readNumber(text, notation.decimal);
+      if (value !== null && (!exact || isPlain(text, value))) return value;
+      const date = value === null ? readDate(text, notation.order) : null;
+      if (date !== null) return date;
     }
     // A composed and a decomposed accent look the same, so do both line endings.
     const plain = text.normalize("NFC").replaceAll("\r\n", "\n");
     return options.ignoreCase ? plain.toLowerCase() : plain;
-  };
-}
-
-function merge(list: Evidence[]): Evidence {
-  return {
-    decimals: new Set(list.flatMap(({ decimals }) => [...decimals])),
-    orders: new Set(list.flatMap(({ orders }) => [...orders])),
   };
 }
 
@@ -136,24 +180,42 @@ export interface CellPair {
   new: Iterable<Cell>;
 }
 
-/** Readers of each pair of columns, one for each side. */
-export function readers(pairs: CellPair[], options: Options): [Reader, Reader][] {
+/** Readers of a pair of columns, one for each side. */
+export interface PairReaders {
+  read: [Reader, Reader];
+  exact: [Reader, Reader];
+  /** Texts as they are written, once the space and case options are applied. */
+  written: Reader;
+  unsure: Unsure;
+}
+
+export function readersOf(pair: CellPair, options: Options): PairReaders {
+  const none: Notation = { decimal: null, order: null };
+  const written = reader({ ...options, readText: false }, none);
   if (!options.readText) {
-    const plain = reader(options, { decimal: null, order: null });
-    return pairs.map(() => [plain, plain]);
+    const both: [Reader, Reader] = [written, written];
+    return { read: both, exact: both, written, unsure: { number: null, date: null } };
   }
-  const proofs = pairs.map((pair) => ({ old: gather(pair.old), new: gather(pair.new) }));
-  const old = merge(proofs.map((proof) => proof.old));
-  const next = merge(proofs.map((proof) => proof.new));
-  return proofs.map((proof) => {
-    const decimals = resolve(
-      [proof.old.decimals, proof.new.decimals],
-      [old.decimals, next.decimals],
-    );
-    const orders = resolve([proof.old.orders, proof.new.orders], [old.orders, next.orders]);
-    return [
-      reader(options, { decimal: decimals[0], order: orders[0] }),
-      reader(options, { decimal: decimals[1], order: orders[1] }),
-    ];
-  });
+  const [old, next] = [gather(pair.old), gather(pair.new)];
+  const decimals = resolve(
+    [old.decimals, next.decimals],
+    [old.number !== null, next.number !== null],
+    options.decimal,
+  );
+  const orders = resolve(
+    [old.orders, next.orders],
+    [old.date !== null, next.date !== null],
+    options.order,
+  );
+  const side = (index: 0 | 1, exact: boolean) =>
+    reader(options, { decimal: decimals.notations[index], order: orders.notations[index] }, exact);
+  return {
+    read: [side(0, false), side(1, false)],
+    exact: [side(0, true), side(1, true)],
+    written,
+    unsure: {
+      number: decimals.lacks ? (old.number ?? next.number) : null,
+      date: orders.lacks ? (old.date ?? next.date) : null,
+    },
+  };
 }

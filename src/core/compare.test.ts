@@ -1,7 +1,5 @@
 import { expect, test } from "vitest";
-import { compare, toTable, type Value } from "../test/tables";
-import { suggestKey } from "./compare";
-import { pairColumns } from "./table";
+import { compare, type Value } from "../test/tables";
 
 const old: Value[][] = [
   ["Ref", "Name", "Price", "Stock"],
@@ -115,8 +113,8 @@ test("a column moved, added or removed never modifies a row", () => {
 test("the same data typed or stored as text gives no change", () => {
   const typed = [
     ["Ref", "Price", "Date"],
-    [101, 1234.5, 46016],
-    [102, 0.5, 46024],
+    [101, 1234.5, new Date("2025-12-25")],
+    [102, 0.5, new Date("2026-01-02")],
   ];
   const text = [
     ["Ref", "Price", "Date"],
@@ -146,14 +144,63 @@ test("sees a value that appears, disappears or changes type", () => {
   expect(compare(before, after).counts.modified).toBe(3);
 });
 
-test("suggests the column that pairs the most rows, even with a duplicate", () => {
-  const suggest = (a: Value[][], b: Value[][]) => {
-    const [one, two] = [toTable(a), toTable(b)];
-    return suggestKey(one, two, pairColumns(one, two));
-  };
-  const header = ["City", "Ref", "Price"];
-  const before = [header, ["Lyon", 1, 9], ["Lyon", 2, 8], ["Metz", 3, 7], ["Metz", 3, 6]];
-  const after = [header, ["Lyon", 1, 9.5], ["Lyon", 2, 8.5], ["Metz", 3, 7]];
-  expect(suggest(before, after)).toBe(1);
-  expect(suggest([header], [header])).toBe(0);
+test("counts the equal values that are written differently, with an example", () => {
+  const before = [
+    ["App", "Version", "Price"],
+    ["A", "1.1", "12,5"],
+    ["B", "2.0", "3"],
+  ];
+  const after = [
+    ["App", "Version", "Price"],
+    ["A", "1.10", 12.5],
+    ["B", "2.0", "3"],
+  ];
+  const result = compare(before, after);
+  expect(result.counts).toMatchObject({ modified: 0, unchanged: 2 });
+  const text = (v: string) => ({ t: "s", v });
+  expect(result.rewritten).toEqual({
+    count: 1,
+    example: { column: "Version", old: text("1.1"), new: text("1.10") },
+  });
+  expect(result.retyped).toMatchObject({ count: 1, example: { column: "Price" } });
+  const strict = compare(before, after, [0], { readText: false });
+  expect(strict.counts.modified).toBe(1);
+  expect([strict.rewritten.count, strict.retyped.count]).toEqual([0, 0]);
+});
+
+test("another column never settles a doubtful number", () => {
+  const before = [
+    ["Ref", "Weight", "Price"],
+    ["A", "1.234", "12,50"],
+  ];
+  const result = compare(before, [
+    ["Ref", "Weight", "Price"],
+    ["A", 1234, 12.5],
+  ]);
+  expect(result.list).toEqual([["modified", 2, 2, "Weight"]]);
+  expect(result.unsure).toEqual({ number: "1.234", date: null });
+});
+
+test("keeps apart the references that are the same number", () => {
+  const before = [
+    ["Sku", "Stock"],
+    ["12.1", "3"],
+    ["12.10", "4"],
+    ["1 200", "5"],
+  ];
+  const after = [
+    ["Sku", "Stock"],
+    ["12.10", "9"],
+    ["12.1", "3"],
+    ["1 200", "5"],
+  ];
+  const result = compare(before, after);
+  expect(result.conflicts).toEqual([]);
+  expect(result.list).toEqual([
+    ["modified", 3, 2, "Stock"],
+    ["unchanged", 2, 3],
+    ["unchanged", 4, 4],
+  ]);
+  // Without such a pair, a reference stored as a number still finds its text.
+  expect(compare([["Sku"], [1200]], [["Sku"], ["1 200"]]).counts.unchanged).toBe(1);
 });

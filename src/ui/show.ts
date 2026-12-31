@@ -46,7 +46,18 @@ export function show(cell: Cell, language: Language) {
   return cell.v;
 }
 
-/** Outer spaces are invisible, so they get a sign. */
-export function revealSpaces(text: string) {
-  return text.replace(/^\s+|\s+$/gu, (spaces) => "␣".repeat(spaces.length));
+const hidden = /[\p{Cf}\p{Cc}\p{Z}]/gu;
+
+/** True when two texts only differ by spaces or characters that nobody can see. */
+export function looksLike(a: string, b: string) {
+  return a.replace(hidden, "") === b.replace(hidden, "");
+}
+
+/** Shows spaces as a sign, and the other invisible characters by their Unicode number. */
+export function reveal(text: string) {
+  return text.replace(hidden, (char) => {
+    if (char === " ") return "␣";
+    const code = char.codePointAt(0) ?? 0;
+    return "[U+" + code.toString(16).toUpperCase().padStart(4, "0") + "]";
+  });
 }

@@ -105,7 +105,7 @@ test("FICHE: exporte un classeur coloré avec les anciennes et nouvelles valeurs
   expect(at("Modifications", "F2").fill).toBe(rgb("new"));
   expect(at("Clés à vérifier", "C2").v).toBe("5, 6");
   expect(at("Résumé", "B6").v).toBe(1);
-  expect(at("Résumé", "B14").v).toBe("Ancienne");
+  expect(at("Résumé", "B16").v).toBe("Ancienne");
 });
 
 test("neutralizes a formula: a text stays the same text, with the quote prefix", async () => {
@@ -188,11 +188,11 @@ test("cuts a text that Excel cannot hold, and tells where", async () => {
   expect(at("Comparaison", "D2").v).toBe("A");
   expect(at("Comparaison", "E2").v).toBe("a".repeat(32_761) + " [...]");
   expect(at("Comparaison", "E3").v).toBe(exact);
-  expect(at("Résumé", "A13").v).toBe("Textes coupés, marqués [...]");
-  expect(at("Résumé", "B13").v).toBe(
+  expect(at("Résumé", "A15").v).toBe("Textes coupés, marqués [...]");
+  expect(at("Résumé", "B15").v).toBe(
     "2 : Ancien fichier, ligne 2, Note ; Ancien fichier, ligne 2, Ancienne",
   );
-  expect(at("Résumé", "B15").v).toBe("Ancienne");
+  expect(at("Résumé", "B17").v).toBe("Ancienne");
 });
 
 test("refuses a table that Excel cannot hold", async () => {
@@ -213,7 +213,7 @@ test("writes a long list of duplicate rows and several key columns", async () =>
   });
   expect(String(at("Clés à vérifier", "D2").v)).toMatch(/^2, 3, .*2001\.\.\.$/);
   expect(at("Résumé", "B3").v).toBe("Ref, Shop");
-  expect(at("Résumé", "B16").v).toBe("Ancienne version, colonne C");
+  expect(at("Résumé", "B18").v).toBe("Ancienne version, colonne C");
 });
 
 test("streams a sheet larger than one piece of text", async () => {

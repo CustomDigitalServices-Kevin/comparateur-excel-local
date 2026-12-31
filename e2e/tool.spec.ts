@@ -187,3 +187,86 @@ test("stacks the differences as cards at 320 px, without sideways scrolling", as
   await accessible(page);
   await page.screenshot({ path: info.outputPath("320.png"), fullPage: true });
 });
+
+const csv = (...lines: string[]) => Buffer.from(lines.join("\r\n"));
+
+test("asks how to read a doubtful number and date, and applies the answer", async ({ page }) => {
+  await openApp(page, "fr");
+  const date = (v: number) => ({ t: "n", v, z: "dd/mm/yyyy" }) as unknown as number;
+  await load(
+    page,
+    "old",
+    "a.xlsx",
+    workbook({
+      D: [
+        ["Ref", "Poids", "Date"],
+        ["A", 1.234, date(46024)],
+        ["B", 2.5, date(46055)],
+      ],
+    }),
+  );
+  await load(
+    page,
+    "new",
+    "b.csv",
+    csv("Ref;Poids;Date", "A;1,234;02/01/2026", "B;2,500;02/02/2026"),
+  );
+  expect(await counters(page)).toEqual([2, 0, 0, 0]);
+  await accessible(page);
+  await fits(page);
+  await page.getByTestId("reading-decimal").selectOption("comma");
+  await idle(page);
+  await page.getByTestId("reading-order").selectOption("DMY");
+  await idle(page);
+  expect(await counters(page)).toEqual([0, 0, 0, 2]);
+  await expect(page.getByTestId("nothing")).toHaveText(fr.result.identical);
+  // The other readings give real differences again.
+  await page.getByTestId("reading-decimal").selectOption("point");
+  await idle(page);
+  expect(await counters(page)).toEqual([2, 0, 0, 0]);
+});
+
+test("announces what counts as unchanged although it is written differently", async ({ page }) => {
+  await openApp(page, "fr");
+  await load(page, "old", "a.csv", csv("App;Version", "A;1.1", "B;2.0"));
+  await load(page, "new", "b.csv", csv("App;Version", "A;1.10", "B;2.0"));
+  expect(await counters(page)).toEqual([0, 0, 0, 2]);
+  await expect(page.getByTestId("rewritten")).toContainText("Version : 1.1 → 1.10");
+  await accessible(page);
+  await page.getByTestId("option-readText").uncheck();
+  await idle(page);
+  expect(await counters(page)).toEqual([1, 0, 0, 1]);
+  await expect(page.getByTestId("rewritten")).toHaveCount(0);
+});
+
+test("shows invisible characters, a weak key and the rows left out", async ({ page }) => {
+  await openApp(page, "en");
+  await load(page, "old", "a.csv", csv("Ref,Name", "A,x y", "B,z"));
+  await load(page, "new", "b.csv", csv("Ref,Name", "A,x\u00a0y", "B,z"));
+  await expect(page.getByTestId("differences")).toContainText("x[U+00A0]y");
+  await load(page, "new", "c.csv", csv("Ref,Name", "D,x y", "E,z", "F,w"));
+  await page.getByTestId("key-0").selectOption("0");
+  await idle(page);
+  await expect(page.getByTestId("weak-key")).toContainText("0 rows out of 2");
+  await load(page, "old", "d.csv", csv("Ref,Name", "D,1", "D,2", "E,3"));
+  await load(page, "new", "e.csv", csv("Ref,Name", "D,1", "D,2", "E,3"));
+  await page.getByTestId("key-0").selectOption("0");
+  await idle(page);
+  await expect(page.getByTestId("nothing")).toHaveText(en.result.identicalButSkipped);
+});
+
+test("suggests a key of two columns", async ({ page }) => {
+  await openApp(page, "en");
+  const rows = (change: number) =>
+    Array.from({ length: 24 }, (_, i) =>
+      [
+        "S" + String(i % 4),
+        "2025-0" + String((i >> 2) + 1),
+        String(100 + i + (i % 5 ? 0 : change)),
+      ].join(","),
+    );
+  await load(page, "old", "a.csv", csv("Shop,Month,Sales", ...rows(0)));
+  await load(page, "new", "b.csv", csv("Shop,Month,Sales", ...rows(1000).reverse()));
+  await expect(page.getByTestId("key-1")).toHaveValue("1");
+  expect(await counters(page)).toEqual([5, 0, 0, 19]);
+});

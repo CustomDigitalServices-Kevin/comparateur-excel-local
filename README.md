@@ -14,15 +14,17 @@ gratuit et distribué sous [licence MIT](LICENSE).
 
 ### Règles de comparaison
 
-| Cas                              | Règle                                                                                                                                                                                     |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ordre des lignes et des colonnes | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules                                                                                                |
-| Clé dupliquée ou vide            | Toutes les lignes concernées, des deux côtés, sont mises à part avec leurs numéros. Une clé de plusieurs colonnes est vide si toutes le sont                                              |
-| Nombres                          | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas                                                                              |
-| Dates                            | Comparées par valeur, y compris entre un classeur 1900 et un classeur 1904                                                                                                                |
-| Nombre ou date stocké en texte   | Égal à la même valeur (option active par défaut). « 00127 », « 12 kg » et les nombres de plus de 15 chiffres restent des textes                                                           |
-| « 1,234 » ou « 02/01/2026 »      | Lu selon la notation prouvée par la colonne, sinon par son fichier, sinon par l'autre fichier. Sans preuve, reste un texte et peut apparaître comme modifié : rien n'est masqué au hasard |
-| Espaces et majuscules            | Espaces de début et de fin ignorés par défaut, majuscules prises en compte par défaut. Les deux se règlent                                                                                |
+| Cas                               | Règle                                                                                                                                                                                  |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ordre des lignes et des colonnes  | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules, des accents ni de la ponctuation                                                           |
+| Clé dupliquée ou vide             | Toutes les lignes concernées, des deux côtés, sont mises à part avec leurs numéros. Une clé de plusieurs colonnes est vide si toutes le sont                                           |
+| Nombres                           | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas                                                                           |
+| Dates                             | Comparées par valeur, y compris entre un classeur 1900 et un classeur 1904                                                                                                             |
+| Nombre ou date stocké en texte    | Égal à la même valeur (option active par défaut). « 00127 », « 12 kg » et les nombres de plus de 15 chiffres restent des textes. Une date n'égale jamais un nombre sans format de date |
+| « 1,234 » ou « 02/01/2026 »       | Lu selon la notation prouvée par une autre valeur de la même colonne, dans le même fichier. Sans preuve, le texte reste un texte et la page vous demande comment le lire               |
+| Valeur égale, écriture différente | Comptée comme inchangée et annoncée avec un exemple : « 1.1 » et « 1.10 », ou 4,4 et « 4,40 € »                                                                                        |
+| Écritures d'Excel dans un CSV     | « 4,40 € », « 5 % », « 09:30 » et « VRAI » égalent le nombre, l'heure ou la valeur logique du classeur. Deux monnaies différentes ne sont jamais égales                                |
+| Espaces et majuscules             | Espaces de début et de fin ignorés par défaut, majuscules prises en compte par défaut. Les deux se règlent                                                                             |
 
 ### Confidentialité
 
@@ -42,10 +44,9 @@ interdit les connexions réseau. Seule la langue de l'interface est mémorisée,
 - L'outil compare des valeurs : ni les formules, ni les couleurs, ni les commentaires. Les lignes et les
   colonnes masquées sont comparées. Dans une fusion, seule la première cellule porte la valeur.
 - Une formule enregistrée sans résultat est lue comme vide, avec un avertissement.
-- Une version « 1.10 » égale « 1.1 » tant que les nombres en texte sont lus : décochez alors l'option.
-  Un montant en texte avec une devise ou un pourcentage reste un texte.
-- Entre un classeur et un CSV, `VRAI` ou `true` en texte diffère du booléen d'Excel, et `08:30` en texte diffère
-  d'une heure Excel : ces cellules apparaissent comme modifiées.
+- Un CSV contient les valeurs telles qu'Excel les affiche : un prix de 4,456 affiché 4,46 € apparaît donc comme
+  modifié face au classeur.
+- La clé proposée est une estimation, faite sur les 20 premières colonnes communes : vérifiez-la.
 - L'encodage et le séparateur d'un CSV sont devinés. Une première ligne `sep=;` impose le séparateur.
 - Un texte de plus de 32 767 caractères est coupé dans l'export et marqué `[...]`. Le résumé et la page disent où.
 - Dans l'export, les dates prennent le format court de votre Excel. Un texte qui commence par `=`, `+`,
@@ -75,9 +76,11 @@ Compare two versions of a price list, an inventory or an export in your browser.
 The order of rows and columns has no effect. Every row with a duplicate or empty key is set aside on both
 sides with its row number. Numbers are compared by value on 15 significant digits, dates by value across
 the 1900 and 1904 calendars. A number or a date stored as text equals the same value (option on by
-default), but "00127" stays text. "1,234" and "02/01/2026" are read with the notation proven by the
-column, or else by its file, or else by the other file. Without proof they stay text and may show as modified: nothing is hidden by a
-guess.
+default), but "00127" stays text, and a date never equals a number without a date format. "1,234" and
+"02/01/2026" are read with the notation proven by another value of the same column in the same file. Without
+proof they stay text and the page asks you how to read them. Equal values written differently, such as "1.1"
+and "1.10", count as unchanged and are announced with an example. The amounts, percentages, times and logical
+values that Excel writes in a CSV equal those of the workbook, but never across two currencies.
 
 ### Privacy
 
@@ -91,10 +94,9 @@ Only the interface language is stored, in `localStorage`.
 - The tool compares values, not formulas, colors or comments. Hidden rows and columns are compared. In a
   merged range only the first cell holds the value.
 - A formula saved without a result is read as empty, with a warning.
-- Version "1.10" equals "1.1" while numbers stored as text are read: clear that option. A text amount with
-  a currency or a percent sign stays text.
-- Between a workbook and a CSV, `TRUE` stored as text differs from an Excel boolean, and `08:30` stored as text
-  differs from an Excel time: these cells show as modified.
+- A CSV holds the values as Excel shows them: a price of 4.456 shown as €4.46 is reported as modified against
+  the workbook.
+- The suggested key is an estimate made on the first 20 shared columns: check it.
 - The encoding and separator of a CSV are guessed. A first line `sep=;` sets the separator.
 - A text above 32,767 characters is cut in the export and marked `[...]`. The summary and the page tell where.
 - Exported dates use the short format of your Excel. A text that starts with `=`, `+`, `-`, `@` or a digit

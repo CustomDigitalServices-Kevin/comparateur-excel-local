@@ -43,7 +43,17 @@ export const en: Dictionary<typeof fr> = {
     ignoreCase: "Ignore upper and lower case",
     readText: "Read numbers and dates stored as text",
     readTextHelp:
-      "“1,234.50” then equals 1234.5. A code such as 00127 stays text. 1,234 is read like the other numbers of the file; without a clue, it stays text.",
+      '"1,234.50" then equals 1234.5. A code such as 00127 stays text. "1,234" is only read when another value of its column shows the notation.',
+    unsureNumber: '"{text}" can be read in two ways:',
+    unsureDate: '"{text}" can be read in two ways:',
+    decimal: "Numbers with two readings",
+    order: "Dates with two readings",
+    keepText: "keep the text",
+    decimals: {
+      comma: "1,234 = one and some thousandths",
+      point: "1,234 = one thousand two hundred thirty-four",
+    },
+    orders: { DMY: "day, month, year", MDY: "month, day, year" },
     none: "No column has the same name in both files. Check the sheet and the header row.",
     keysOnly: "The key holds every shared column: no row can be modified.",
   },
@@ -57,6 +67,14 @@ export const en: Dictionary<typeof fr> = {
     unchanged: "Unchanged",
     balance:
       "Old file: {old} rows (not compared: {skippedOld}). New file: {new} rows (not compared: {skippedNew}).",
+    weakKey:
+      "The key only links {n} rows out of {total}. If you did not expect this, choose another key column or add one.",
+    rewritten:
+      'Cells with the same value but written differently, counted as unchanged: {n}. Example, {column}: {old} → {new}. To see them as modified, clear "Read numbers and dates stored as text".',
+    retyped:
+      "Cells with the same value, a number or a date on one side and text on the other, counted as unchanged: {n}. Example, {column}: {old} → {new}.",
+    identicalButSkipped:
+      "No difference between the compared rows, but others could not be compared: see the keys to check.",
     identical: "No difference between the compared rows.",
     nothing: "No row in this category.",
     removedColumns: "Columns removed: {names}.",
@@ -137,6 +155,8 @@ export const en: Dictionary<typeof fr> = {
     uncomparedColumns: "Columns without a header, not compared",
     skippedOld: "Not compared, old file",
     skippedNew: "Not compared, new file",
+    rewritten: "Same value, written differently",
+    retyped: "Same value, number or date against text",
     changedCells: "Modified cells",
     options: "Rules",
     legend: "Colors of the modified cells",

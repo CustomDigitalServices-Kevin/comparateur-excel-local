@@ -1,6 +1,14 @@
-import { type Canonical, defaultOptions, type Options, type Reader, readers } from "./canonical";
+import {
+  type Canonical,
+  type Options,
+  type PairReaders,
+  type Reader,
+  readersOf,
+  type Unsure,
+} from "./canonical";
 import type { Cell, Row } from "./model";
 import type { Pair, Pairing, Table } from "./table";
+import { isWritingOf } from "./typed";
 
 export type Status = "modified" | "added" | "removed" | "unchanged";
 
@@ -28,6 +36,17 @@ export interface Comparison {
   /** Number of rows left out on each side. */
   skipped: { old: number; new: number };
   changedCells: number;
+  /** Equal values that are not written the same way: 1.1 and 1.10. */
+  rewritten: Alike;
+  /** Equal values stored as a number or a date on one side and as text on the other. */
+  retyped: Alike;
+  unsure: Unsure;
+}
+
+/** Cells that count as unchanged although they differ, with the first one. */
+export interface Alike {
+  count: number;
+  example: { column: string; old: Cell; new: Cell } | null;
 }
 
 type Key = Exclude<Canonical, null>;
@@ -38,21 +57,36 @@ function* column(rows: Row[], index: number) {
   for (const { cells } of rows) yield cells[index] ?? null;
 }
 
-interface PairReader {
+export interface ColumnReaders extends PairReaders {
   pair: Pair;
-  read: [Reader, Reader];
 }
 
-function pairReaders(old: Table, next: Table, shared: Pair[], options: Options): PairReader[] {
-  const cells = shared.map((pair) => ({
-    old: column(old.rows, pair.old),
-    new: column(next.rows, pair.new),
+export function columnReaders(
+  old: Table,
+  next: Table,
+  shared: Pair[],
+  options: Options,
+): ColumnReaders[] {
+  return shared.map((pair) => ({
+    pair,
+    ...readersOf({ old: column(old.rows, pair.old), new: column(next.rows, pair.new) }, options),
   }));
-  const reads = readers(cells, options);
-  return shared.flatMap((pair, index) => {
-    const read = reads[index];
-    return read ? [{ pair, read }] : [];
-  });
+}
+
+/**
+ * Readers of a key column. "12.1" and "12.10" are one number but two references: when reading the
+ * numbers merges keys that are written differently in one file, such texts stay texts.
+ */
+export function keyReaders(old: Table, next: Table, { pair, read, exact }: ColumnReaders) {
+  const merges = (rows: Row[], index: number, side: 0 | 1) => {
+    const [values, texts] = [new Set<Canonical>(), new Set<Canonical>()];
+    for (const cell of column(rows, index)) {
+      values.add(read[side](cell));
+      texts.add(exact[side](cell));
+    }
+    return values.size < texts.size;
+  };
+  return merges(old.rows, pair.old, 0) || merges(next.rows, pair.new, 1) ? exact : read;
 }
 
 /** Null when every part is empty. JSON keeps ["a","b,c"] apart from ["a,b","c"]. */
@@ -94,15 +128,58 @@ function findConflicts(old: Groups, next: Groups, keys: Pair[]) {
   return conflicts;
 }
 
-function changedColumns(columns: PairReader[], old: Row, next: Row): readonly number[] {
-  const changes: number[] = [];
-  columns.forEach(({ pair, read }, index) => {
-    const before = old.cells[pair.old] ?? null;
-    const after = next.cells[pair.new] ?? null;
-    if (before?.t === "n" && after?.t === "n" && before.v === after.v) return;
-    if (read[0](before) !== read[1](after)) changes.push(index);
-  });
-  return changes.length ? changes : unchanged;
+const alike = (): Alike => ({ count: 0, example: null });
+
+function note(list: Alike, name: string, old: Cell, next: Cell) {
+  list.count++;
+  list.example ??= { column: name, old, new: next };
+}
+
+/** Compares two rows and keeps track of the equal values that are written differently. */
+class RowComparer {
+  readonly rewritten = alike();
+  readonly retyped = alike();
+  constructor(
+    private readonly columns: ColumnReaders[],
+    private readonly readText: boolean,
+  ) {}
+
+  /** A number or a logical value against the text that Excel writes for it. */
+  private sameUnit({ read }: ColumnReaders, before: Cell, after: Cell) {
+    if (!this.readText) return false;
+    if (after?.t === "s") return isWritingOf(before, after, read[1]);
+    return before?.t === "s" && isWritingOf(after, before, read[0]);
+  }
+
+  private differs(column: ColumnReaders, before: Cell, after: Cell) {
+    const { pair, read, written } = column;
+    if (before?.t === after?.t && before?.v === after?.v && before?.t !== "s") return false;
+    if (before?.t === "n" && after?.t === "n") {
+      return read[0]({ t: "n", v: before.v }) !== read[1]({ t: "n", v: after.v });
+    }
+    if (read[0](before) !== read[1](after) && !this.sameUnit(column, before, after)) return true;
+    if (!before || !after) return false;
+    if (before.t !== after.t) note(this.retyped, pair.name, before, after);
+    else if (before.v !== after.v && written(before) !== written(after)) {
+      note(this.rewritten, pair.name, before, after);
+    }
+    return false;
+  }
+
+  changes(old: Row, next: Row): readonly number[] {
+    const changes: number[] = [];
+    this.columns.forEach((column, index) => {
+      const before = old.cells[column.pair.old] ?? null;
+      const after = next.cells[column.pair.new] ?? null;
+      if (this.differs(column, before, after)) changes.push(index);
+    });
+    return changes.length ? changes : unchanged;
+  }
+}
+
+function firstUnsure(columns: ColumnReaders[]): Unsure {
+  const number = columns.find(({ unsure }) => unsure.number !== null)?.unsure.number ?? null;
+  return { number, date: columns.find(({ unsure }) => unsure.date !== null)?.unsure.date ?? null };
 }
 
 export function compareTables(
@@ -112,15 +189,24 @@ export function compareTables(
   keys: readonly number[],
   options: Options,
 ): Comparison {
-  const columns = pairReaders(old, next, shared, options);
+  const columns = columnReaders(old, next, shared, options);
   const keyColumns = keys.flatMap((key) => columns[key] ?? []);
-  const oldKeys = keyColumns.map(({ pair, read }) => ({ index: pair.old, read: read[0] }));
-  const newKeys = keyColumns.map(({ pair, read }) => ({ index: pair.new, read: read[1] }));
-  const before = group(old.rows, oldKeys);
-  const after = group(next.rows, newKeys);
+  const parts = keyColumns.map((column) => ({
+    pair: column.pair,
+    read: keyReaders(old, next, column),
+  }));
+  const before = group(
+    old.rows,
+    parts.map(({ pair, read }) => ({ index: pair.old, read: read[0] })),
+  );
+  const after = group(
+    next.rows,
+    parts.map(({ pair, read }) => ({ index: pair.new, read: read[1] })),
+  );
   const pairs = keyColumns.map(({ pair }) => pair);
   const conflicts = findConflicts(before, after, pairs);
 
+  const comparer = new RowComparer(columns, options.readText);
   const differences: Difference[] = [];
   for (const [key, [row]] of after) {
     if (!row || conflicts.has(key)) continue;
@@ -129,7 +215,7 @@ export function compareTables(
       differences.push({ status: "added", old: null, new: row, changes: unchanged });
       continue;
     }
-    const changes = changedColumns(columns, match, row);
+    const changes = comparer.changes(match, row);
     const status = changes.length ? "modified" : "unchanged";
     differences.push({ status, old: match, new: row, changes });
   }
@@ -137,10 +223,15 @@ export function compareTables(
     if (!row || conflicts.has(key) || after.has(key)) continue;
     differences.push({ status: "removed", old: row, new: null, changes: unchanged });
   }
-  return summarize(differences, [...conflicts.values()]);
+  return {
+    ...summarize(differences, [...conflicts.values()]),
+    rewritten: comparer.rewritten,
+    retyped: comparer.retyped,
+    unsure: firstUnsure(columns),
+  };
 }
 
-function summarize(differences: Difference[], conflicts: Conflict[]): Comparison {
+function summarize(differences: Difference[], conflicts: Conflict[]) {
   const counts = { modified: 0, added: 0, removed: 0, unchanged: 0 };
   let changedCells = 0;
   for (const { status, changes } of differences) {
@@ -153,25 +244,4 @@ function summarize(differences: Difference[], conflicts: Conflict[]): Comparison
     skipped.new += conflict.new.length;
   }
   return { differences, conflicts, counts, skipped, changedCells };
-}
-
-/** The column that pairs the most rows without any doubt. The first one wins a tie. */
-export function suggestKey(old: Table, next: Table, { shared }: Pairing) {
-  let best = 0;
-  let highest = -1;
-  // Identifiers come first in practice, so a very wide table is not read in full.
-  const columns = pairReaders(old, next, shared.slice(0, 20), defaultOptions);
-  columns.forEach(({ pair, read }, position) => {
-    const before = group(old.rows, [{ index: pair.old, read: read[0] }]);
-    const after = group(next.rows, [{ index: pair.new, read: read[1] }]);
-    let score = 0;
-    for (const [key, rows] of after) {
-      if (key !== null && rows.length === 1 && before.get(key)?.length === 1) score++;
-    }
-    if (score > highest) {
-      best = position;
-      highest = score;
-    }
-  });
-  return best;
 }

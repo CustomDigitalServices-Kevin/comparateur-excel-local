@@ -165,7 +165,9 @@ export async function inspectArchive(data: ArrayBuffer) {
     files.push(file);
     index = file.next;
   }
-  check(index === end && files.some((file) => file.name === "xl/workbook.xml"));
+  check(index === end);
+  // A sound archive that is another format: XLSB, ODS, DOCX or a plain ZIP.
+  if (!files.some((file) => file.name === "xl/workbook.xml")) throw new CompareError("unsupported");
   const entries = new Map<string, Uint8Array>();
   let actual = 0;
   for (const file of files) {

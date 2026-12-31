@@ -1,5 +1,5 @@
 import { expect, it, test } from "vitest";
-import { revealSpaces, show } from "./show";
+import { looksLike, reveal, show } from "./show";
 
 const nbsp = /[\u00a0\u202f]/g;
 
@@ -22,6 +22,9 @@ it.each([
   expect(show(cell, "en").replace(nbsp, " ")).toBe(en);
 });
 
-test("reveals outer spaces only", () => {
-  expect(revealSpaces(" a b  ")).toBe("␣a b␣␣");
+test("reveals what nobody can see", () => {
+  expect(reveal(" a b")).toBe("␣a␣b");
+  expect(reveal("a\u00a0b\u200b")).toBe("a[U+00A0]b[U+200B]");
+  expect(looksLike("a\u00a0b", "a b\ufeff")).toBe(true);
+  expect(looksLike("a b", "a c")).toBe(false);
 });

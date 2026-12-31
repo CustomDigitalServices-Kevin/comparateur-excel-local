@@ -1,8 +1,9 @@
-import { compareTables, suggestKey } from "../core/compare";
+import { compareTables } from "../core/compare";
 import { cutTexts, writeReport } from "../core/export/report";
 import { limits } from "../core/limits";
 import { CompareError, type Grid, type Side } from "../core/model";
 import { readFile } from "../core/read";
+import { suggestKey } from "../core/suggest";
 import { buildTable, type Pairing, pairColumns, type Table } from "../core/table";
 import type { ExportTexts, Failure, PairingInfo, Request, Response, SideInfo } from "./protocol";
 import { pageOf, reportOf, type Result, tableInfo } from "./view";
@@ -48,7 +49,7 @@ class Session {
   private readonly sources: Record<Side, Source | null> = { old: null, new: null };
   private pairing: Pairing | null = null;
   private result: Result | null = null;
-  private suggested = 0;
+  private suggested: number[] = [];
   /** Names of the key columns chosen by the user, empty while the suggestion is kept. */
   private chosen: string[] = [];
 
@@ -67,7 +68,7 @@ class Session {
       removed: pairing.removed.map(({ name }) => name),
       added: pairing.added.map(({ name }) => name),
       suggested,
-      keys: kept.length ? kept : shared.length ? [suggested] : [],
+      keys: kept.length ? kept : suggested,
     };
   }
 
@@ -114,7 +115,7 @@ class Session {
     if (!old?.table || !next?.table || !pairing) throw new CompareError("empty");
     const comparison = compareTables(old.table, next.table, pairing, keys, options);
     this.result = { comparison, pairing, keys, old: old.table, new: next.table };
-    const isSuggested = keys.length === 1 && keys[0] === this.suggested;
+    const isSuggested = keys.join() === this.suggested.join();
     this.chosen = isSuggested
       ? []
       : keys.flatMap((key) => pairing.shared[key]?.name.toLowerCase() ?? []);

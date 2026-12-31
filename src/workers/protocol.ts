@@ -57,8 +57,8 @@ export interface PairingInfo {
   shared: string[];
   removed: string[];
   added: string[];
-  suggested: number;
-  /** The columns the user chose, when they still exist, or else the suggested one. */
+  suggested: number[];
+  /** The columns the user chose, when they still exist, or else the suggested ones. */
   keys: number[];
 }
 
@@ -101,7 +101,10 @@ export interface ConflictItem {
   new: LineList;
 }
 
-export interface Report extends Pick<Comparison, "counts" | "skipped" | "changedCells"> {
+export interface Report extends Pick<
+  Comparison,
+  "counts" | "skipped" | "changedCells" | "rewritten" | "retyped" | "unsure"
+> {
   rows: { old: number; new: number };
   conflicts: ConflictItem[];
   conflictCount: number;

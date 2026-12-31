@@ -41,7 +41,17 @@ export const fr = {
     ignoreCase: "Ignorer les majuscules et minuscules",
     readText: "Lire les nombres et les dates stockés en texte",
     readTextHelp:
-      "« 1 234,50 » égale alors 1234,5. Un code comme 00127 reste un texte. 1,234 est lu selon les autres nombres du fichier ; sans indice, il reste un texte.",
+      "« 1 234,50 » égale alors 1234,5. Un code comme 00127 reste un texte. « 1,234 » n'est lu que si une autre valeur de sa colonne montre la notation.",
+    unsureNumber: "« {text} » a deux lectures possibles :",
+    unsureDate: "« {text} » a deux lectures possibles :",
+    decimal: "Nombres à double lecture",
+    order: "Dates à double lecture",
+    keepText: "garder le texte",
+    decimals: {
+      comma: "1,234 = un et des millièmes",
+      point: "1,234 = mille deux cent trente-quatre",
+    },
+    orders: { DMY: "jour, mois, année", MDY: "mois, jour, année" },
     none: "Aucune colonne ne porte le même nom dans les deux fichiers. Vérifiez la feuille et la ligne des en-têtes.",
     keysOnly: "La clé contient toutes les colonnes communes : aucune ligne ne peut être modifiée.",
   },
@@ -55,6 +65,14 @@ export const fr = {
     unchanged: "Inchangées",
     balance:
       "Ancien fichier : {old} lignes (non comparées : {skippedOld}). Nouveau fichier : {new} lignes (non comparées : {skippedNew}).",
+    weakKey:
+      "La clé ne relie que {n} lignes sur {total}. Si ce n'est pas attendu, choisissez une autre colonne clé ou ajoutez-en une.",
+    rewritten:
+      "Cellules de même valeur mais écrites autrement, comptées comme inchangées : {n}. Exemple, {column} : {old} → {new}. Pour les voir comme modifiées, décochez « Lire les nombres et les dates stockés en texte ».",
+    retyped:
+      "Cellules de même valeur, nombre ou date d'un côté et texte de l'autre, comptées comme inchangées : {n}. Exemple, {column} : {old} → {new}.",
+    identicalButSkipped:
+      "Aucune différence entre les lignes comparées, mais d'autres n'ont pas pu l'être : voyez les clés à vérifier.",
     identical: "Aucune différence entre les lignes comparées.",
     nothing: "Aucune ligne dans cette catégorie.",
     removedColumns: "Colonnes supprimées : {names}.",
@@ -135,6 +153,8 @@ export const fr = {
     uncomparedColumns: "Colonnes sans en-tête, non comparées",
     skippedOld: "Non comparée, ancien fichier",
     skippedNew: "Non comparée, nouveau fichier",
+    rewritten: "Même valeur, écriture différente",
+    retyped: "Même valeur, nombre ou date contre texte",
     changedCells: "Cellules modifiées",
     options: "Règles",
     legend: "Couleurs des cellules modifiées",

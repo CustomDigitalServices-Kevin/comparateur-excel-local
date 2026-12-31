@@ -249,3 +249,13 @@ ins small {
     padding-top: 0.35rem;
   }
 }
+
+.reading {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+.reading select {
+  max-width: 100%;
+  justify-self: start;
+}
