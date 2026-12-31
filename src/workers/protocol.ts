@@ -42,6 +42,7 @@ export interface TableInfo {
   unnamed: string[];
   repeated: string[];
   missingFormulas: number;
+  merged: number;
   encoding: Encoding | null;
   separator: Separator | null;
 }

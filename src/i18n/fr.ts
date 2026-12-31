@@ -22,6 +22,7 @@ export const fr = {
     sheet: "Feuille",
     header: "Ligne des en-têtes",
     summary: "Lignes : {rows}. Colonnes : {columns}.",
+    merged: "Cellules fusionnées : valeur répétée sur les lignes couvertes ({n}).",
     blank: "Lignes vides ignorées : {n}.",
     text: "Encodage {encoding}, séparateur : {separator}.",
     above: "Au-dessus des en-têtes, non comparé : lignes {first} à {last}.",
@@ -79,6 +80,7 @@ export const fr = {
     uncompared:
       "Laissé hors de la comparaison : {names}. Vérifiez la ligne des en-têtes à l'étape 1.",
     identical: "Aucune différence entre les lignes comparées.",
+    otherSheets: "Seules les feuilles choisies à l'étape 1 sont comparées.",
     nothing: "Aucune ligne dans cette catégorie.",
     removedColumns: "Colonnes supprimées : {names}.",
     addedColumns: "Colonnes ajoutées : {names}.",

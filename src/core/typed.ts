@@ -13,6 +13,13 @@ const words = new Map([
   ["FALSE", false],
 ]);
 
+/** "00127" for 127 in the format 00000, null for any other cell. */
+export function padded(cell: Cell) {
+  if (cell?.t !== "n" || !/^0{2,}$/.test(cell.z ?? "")) return null;
+  if (!Number.isInteger(cell.v) || cell.v < 0) return null;
+  return String(cell.v).padStart(cell.z?.length ?? 0, "0");
+}
+
 /** Splits "1 234,50 €" or "12 %" into its number and its unit. Null when there is no unit. */
 export function splitUnit(text: string) {
   const trimmed = text.trim();
@@ -66,9 +73,8 @@ export function isWritingOf(cell: Cell, { v }: Text, readText: Reader): boolean 
   const kind = kindOf(cell.z);
   if (kind === "time" || kind === "duration") return Math.round(cell.v * 86_400) === clock(text);
   // The format 00000 of a postal code writes 1000 as 01000.
-  if (/^0{2,}$/.test(cell.z ?? "") && Number.isInteger(cell.v) && cell.v >= 0) {
-    return String(cell.v).padStart(cell.z?.length ?? 0, "0") === text;
-  }
+  const code = padded(cell);
+  if (code !== null) return code === text;
   const unit = unitOf(cell.z);
   // Accounting formats write -5 as (5) and 0 as a dash.
   const [, negative] = /^\((.+)\)$/.exec(text) ?? [];

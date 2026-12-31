@@ -10,7 +10,7 @@ import {
 import { isDated, kindOf, unitOf } from "./formats";
 import type { Cell, Row } from "./model";
 import type { Pair, Pairing, Table } from "./table";
-import { isSameWriting, isWritingOf } from "./typed";
+import { isSameWriting, isWritingOf, padded } from "./typed";
 
 export type Status = "modified" | "added" | "removed" | "unchanged";
 
@@ -77,9 +77,24 @@ export function columnReaders(
 
 /**
  * Readers of a key column. "12.1" and "12.10" are one number but two references: when reading the
- * numbers merges keys that are written differently in one file, such texts stay texts.
+ * numbers merges keys that are written differently in one file, such texts stay texts. When the
+ * other file holds texts, 127 shown as 00127 is read as it is shown.
  */
-export function keyReaders(old: Table, next: Table, { pair, read, exact }: ColumnReaders) {
+export function keyReaders(old: Table, next: Table, readers: ColumnReaders) {
+  const { pair } = readers;
+  const hasText = (rows: Row[], index: number) => rows.some(({ cells }) => cells[index]?.t === "s");
+  const shown =
+    (reader: Reader): Reader =>
+    (cell) => {
+      const code = padded(cell);
+      return reader(code?.startsWith("0") ? { t: "s", v: code } : cell);
+    };
+  const texts = [hasText(next.rows, pair.new), hasText(old.rows, pair.old)] as const;
+  const asShown = ([a, b]: readonly [Reader, Reader]): [Reader, Reader] => [
+    texts[0] ? shown(a) : a,
+    texts[1] ? shown(b) : b,
+  ];
+  const [read, exact] = [asShown(readers.read), asShown(readers.exact)];
   const merges = (rows: Row[], index: number, side: 0 | 1) => {
     const [values, texts] = [new Set<Canonical>(), new Set<Canonical>()];
     for (const cell of column(rows, index)) {

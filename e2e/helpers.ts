@@ -22,3 +22,31 @@ export async function accessible(page: Page) {
     [],
   );
 }
+
+export async function idle(page: Page) {
+  await expect(page.getByTestId("status")).toHaveAttribute("data-busy", "false");
+}
+
+export async function load(page: Page, side: "old" | "new", name: string, buffer: Buffer) {
+  const file = { name, mimeType: "application/octet-stream", buffer };
+  await page.getByTestId("file-" + side).setInputFiles(file);
+  await expect(page.getByTestId("name-" + side)).toHaveText(name);
+  await idle(page);
+}
+
+export async function counters(page: Page) {
+  const list: number[] = [];
+  for (const id of ["modified", "added", "removed", "unchanged"]) {
+    list.push(
+      Number(
+        await page
+          .getByTestId("filter-" + id)
+          .locator("b")
+          .textContent(),
+      ),
+    );
+  }
+  return list;
+}
+
+export const csv = (...lines: string[]) => Buffer.from(lines.join("\r\n"));

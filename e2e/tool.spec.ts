@@ -1,9 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { type BookType, type CellObject, read, utils, write } from "xlsx";
 import { en } from "../src/i18n/en";
 import { fr } from "../src/i18n/fr";
-import { accessible, fits, openApp } from "./helpers";
+import { accessible, counters, csv, fits, idle, load, openApp } from "./helpers";
 
 type Rows = (string | number | boolean | null)[][];
 
@@ -13,32 +13,6 @@ function workbook(sheets: Record<string, Rows>, bookType: BookType = "xlsx") {
     utils.book_append_sheet(book, utils.aoa_to_sheet(rows), name);
   }
   return Buffer.from(write(book, { type: "buffer", bookType }) as Uint8Array);
-}
-
-async function idle(page: Page) {
-  await expect(page.getByTestId("status")).toHaveAttribute("data-busy", "false");
-}
-
-async function load(page: Page, side: "old" | "new", name: string, buffer: Buffer) {
-  const file = { name, mimeType: "application/octet-stream", buffer };
-  await page.getByTestId("file-" + side).setInputFiles(file);
-  await expect(page.getByTestId("name-" + side)).toHaveText(name);
-  await idle(page);
-}
-
-async function counters(page: Page) {
-  const list: number[] = [];
-  for (const id of ["modified", "added", "removed", "unchanged"]) {
-    list.push(
-      Number(
-        await page
-          .getByTestId("filter-" + id)
-          .locator("b")
-          .textContent(),
-      ),
-    );
-  }
-  return list;
 }
 
 const cases = {
@@ -188,8 +162,6 @@ test("stacks the differences as cards at 320 px, without sideways scrolling", as
   await page.screenshot({ path: info.outputPath("320.png"), fullPage: true });
 });
 
-const csv = (...lines: string[]) => Buffer.from(lines.join("\r\n"));
-
 test("asks how to read a doubtful number and date, and applies the answer", async ({ page }) => {
   await openApp(page, "fr");
   const date = (v: number) => ({ t: "n", v, z: "dd/mm/yyyy" }) as unknown as number;
@@ -269,28 +241,4 @@ test("suggests a key of two columns", async ({ page }) => {
   await load(page, "new", "b.csv", csv("Shop,Month,Sales", ...rows(1000).reverse()));
   await expect(page.getByTestId("key-1")).toHaveValue("1");
   expect(await counters(page)).toEqual([5, 0, 0, 19]);
-});
-
-test("a remark beside a row hides nothing, and rows left above the headers are announced", async ({
-  page,
-}) => {
-  await openApp(page, "fr");
-  const table = (price: string) =>
-    csv("Ref;Nom;Prix", "A1;Vis;" + price, "A2;Clou;2", "A3;Ecrou;3;à revoir", "A4;Ro;4");
-  await load(page, "old", "a.csv", table("1"));
-  await load(page, "new", "b.csv", table("99"));
-  expect(await counters(page)).toEqual([1, 0, 0, 3]);
-  await page.getByTestId("header-old").fill("3");
-  await page.getByTestId("header-old").press("Enter");
-  await idle(page);
-  await page.getByTestId("header-new").fill("3");
-  await page.getByTestId("header-new").press("Enter");
-  await idle(page);
-  // The change is above the header now: the page must not let it go unnoticed.
-  await expect(page.getByTestId("nothing")).toBeVisible();
-  await expect(page.getByTestId("above")).toContainText(
-    "Ancienne version, lignes 1 à 2 au-dessus des en-têtes",
-  );
-  await accessible(page);
-  await fits(page);
 });

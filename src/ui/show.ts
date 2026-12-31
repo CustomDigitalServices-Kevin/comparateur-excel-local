@@ -1,5 +1,6 @@
 import { fromSerial, kindOf, unitOf } from "../core/formats";
 import type { Cell } from "../core/model";
+import { padded } from "../core/typed";
 import type { Language } from "../i18n/language";
 
 function clock(value: number, elapsed: boolean) {
@@ -12,6 +13,8 @@ function clock(value: number, elapsed: boolean) {
 }
 
 function numberText(value: number, format: string | undefined, language: Language) {
+  const code = padded({ t: "n", v: value, ...(format === undefined ? {} : { z: format }) });
+  if (code !== null) return code;
   const locale = language === "fr" ? "fr-FR" : "en-US";
   const kind = kindOf(format);
   if (kind === "time" || kind === "duration") return clock(value, kind === "duration");
@@ -34,6 +37,10 @@ function numberText(value: number, format: string | undefined, language: Languag
     ...(kind === "percent" ? { style: "percent" } : {}),
   });
   const unit = unitOf(format);
+  // "$12.90" in English, "12,90 $" in French.
+  if (language === "en" && unit && /^\p{Sc}$/u.test(unit)) {
+    return text.replace(/^-?/, (sign) => sign + unit);
+  }
   return unit ? text + "\u00a0" + unit : text;
 }
 

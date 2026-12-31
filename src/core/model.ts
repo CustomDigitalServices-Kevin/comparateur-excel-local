@@ -22,6 +22,8 @@ export interface Grid {
   width: number;
   /** Formulas saved without a result: their cells are read as empty. */
   missingFormulas: number;
+  /** Cells of merged ranges filled with the value of their first cell. */
+  merged?: number;
   separator?: Separator;
   encoding?: Encoding;
 }

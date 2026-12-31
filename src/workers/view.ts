@@ -145,6 +145,7 @@ export function tableInfo(table: Table, grid: Grid): TableInfo {
     unnamed: table.unnamed,
     repeated: table.repeated,
     missingFormulas: grid.missingFormulas,
+    merged: grid.merged ?? 0,
     encoding: grid.encoding ?? null,
     separator: grid.separator ?? null,
   };

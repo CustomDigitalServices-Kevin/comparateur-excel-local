@@ -4,6 +4,7 @@ import { limits } from "../limits";
 import { type Book, type Cell, CompareError, type Grid, type Row } from "../model";
 import { inspectArchive } from "./archive";
 import { splitCharacters } from "./characters";
+import { fillMerges } from "./merges";
 import { firstVisible, scanWorksheet, worksheetFiles } from "./worksheet";
 
 type Cache = ReturnType<typeof scanWorksheet>;
@@ -93,7 +94,13 @@ function xlsxGrid(book: XLSX.WorkBook, name: string, cache: Cache): Grid {
   if (actual !== cache.expected) {
     throw new CompareError("corrupt", [String(cache.expected) + " / " + String(actual)]);
   }
-  return { firstColumn: s.c, rows, width: e.c - s.c + 1, missingFormulas: cache.missing.size };
+  return {
+    firstColumn: s.c,
+    rows,
+    width: e.c - s.c + 1,
+    missingFormulas: cache.missing.size,
+    merged: fillMerges(rows, s.c, book.Sheets[name]?.["!merges"]),
+  };
 }
 
 export async function readXlsx(input: ArrayBuffer): Promise<Book> {
@@ -135,7 +142,8 @@ function xlsGrid(book: XLSX.WorkBook, name: string): Grid {
     rows.push({ line: r + 1, cells });
   }
   if (!filled) throw new CompareError("emptySheet");
-  return { firstColumn: s.c, rows, width, missingFormulas: 0 };
+  const merged = fillMerges(rows, s.c, sheet["!merges"]);
+  return { firstColumn: s.c, rows, width, missingFormulas: 0, merged };
 }
 
 /** Excel 97-2003 workbook. The binary format always stores the result of a formula. */

@@ -42,7 +42,9 @@ interdit les connexions réseau. Seule la langue de l'interface est mémorisée,
   | 74 999             | 21,9 Mo | 9,0 s               | 10,0 s                            | 6,2 s  | 56 ms                        |
 
 - L'outil compare des valeurs : ni les formules, ni les couleurs, ni les commentaires. Les lignes et les
-  colonnes masquées sont comparées. Dans une fusion, seule la première cellule porte la valeur.
+  colonnes masquées sont comparées. La valeur d'une cellule fusionnée
+  est répétée sur les lignes qu'elle couvre, mais pas sur les colonnes : un CSV du même tableau, où Excel ne l'écrit
+  qu'une fois, apparaît donc comme modifié.
 - Une formule enregistrée sans résultat est lue comme vide, avec un avertissement.
 - Un CSV contient les valeurs telles qu'Excel les affiche : un prix de 4,456 affiché 4,46 € apparaît donc comme
   modifié face au classeur.
@@ -91,8 +93,9 @@ Only the interface language is stored, in `localStorage`.
 
 - 32 MiB and 1.5 million cells (rows × columns) per file. The table above gives the timings measured on
   December 23, 2026.
-- The tool compares values, not formulas, colors or comments. Hidden rows and columns are compared. In a
-  merged range only the first cell holds the value.
+- The tool compares values, not formulas, colors or comments. Hidden rows and columns are compared. The value of a merged
+  cell is repeated on the rows it covers, but not across columns: a CSV of the same table, where Excel writes it only
+  once, therefore appears as modified.
 - A formula saved without a result is read as empty, with a warning.
 - A CSV holds the values as Excel shows them: a price of 4.456 shown as €4.46 is reported as modified against
   the workbook.

@@ -76,3 +76,38 @@ test("an amount or a date that is unique by chance does not hide the real key", 
     keep(["Site", "Réf", "Qté"], (i) => ["S" + String(i % 2), "R" + String(i >> 1), 100 + i]),
   ).toEqual(["Site", "Réf"]);
 });
+
+test("is not misled by a name that only looks like an identifier", () => {
+  const items = ["Rent", "Travel", "Salaries", "Taxes", "Phones", "Energy", "Paper", "Bank"];
+  const table = (header: Value[], row: (i: number) => Value[]) => [
+    header,
+    ...items.map((_, i) => row(i)),
+  ];
+  const budget = table(["Poste", "N-1", "N"], (i) => [
+    items[i] ?? "",
+    48_000 + i * 700,
+    50_000 + i * 900,
+  ]);
+  expect(suggest(budget, budget)).toEqual(["Poste"]);
+  const stock = (saw: number) =>
+    table(["Item", "Number of units", "Location"], (i) => [
+      items[i] ?? "",
+      i ? 30 + i : saw,
+      "A" + String(i % 3),
+    ]);
+  expect(suggest(stock(21), stock(19))).toEqual(["Item"]);
+  const clients = (code: string) =>
+    table(["Client", "Code postal", "Ville", "CA 2026"], (i) => [
+      items[i] ?? "",
+      i ? "6900" + String(i) : code,
+      "V" + String(i),
+      i * 50,
+    ]);
+  expect(suggest(clients("38000"), clients("38100"))).toEqual(["Client"]);
+  const orders = table(["Client", "N° facture", "Montant"], (i) => [
+    "C" + String(i % 3),
+    900 + i,
+    i * 7,
+  ]);
+  expect(suggest(orders, orders)).toEqual(["N° facture"]);
+});

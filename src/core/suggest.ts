@@ -16,13 +16,16 @@ interface Candidate {
 }
 
 const measure =
-  /\b(prix|price|montant|amount|total|qte|quantite|quantity|qty|stock|ca|solde|balance|cout|cost|tva|vat|remise|discount|valeur|value|pu|taux|rate|poids|weight|salaire|salary|marge|margin|ventes|sales|revenue|nombre|heures|hours|duree|duration)\b/;
+  /\b(prix|price|montant|amount|total|qte|quantite|quantity|qty|stock|ca|solde|balance|cout|cost|tva|vat|remise|discount|valeur|value|pu|taux|rate|poids|weight|salaire|salary|marge|margin|ventes|sales|revenue|nombre|nb|count|unite|unites|units|heures|hours|duree|duration)\b/;
 const identifier =
-  /\b(n|ref|reference|code|id|sku|ean|gtin|matricule|numero|number|no|cle|key|identifiant)\b/;
+  /\b(ref|reference|code|id|sku|ean|gtin|matricule|numero|cle|key|identifiant|(number|no)(?! of\b))\b/;
+/** Many rows share a town: such a column is seldom a key, even when it is unique in a short list. */
+const place = /\b(postal|postcode|zip|cp|ville|city|town|pays|country|region|departement)\b/;
 
 /** Lower case without accents, so that a word is found whatever its writing. */
 const simple = (name: string) =>
   name
+    .replace(/\bn\s*[°º]/giu, "numero ")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[_\W]+/g, " ")
@@ -31,6 +34,7 @@ const simple = (name: string) =>
 /** An amount is a poor key even when it is unique, and so may be any number without a clear name. */
 function weightOf(name: string, table: Table, { pair, read }: ColumnReaders) {
   if (measure.test(name)) return identifier.test(name) ? 1 : 0.4;
+  if (place.test(name)) return 0.8;
   if (identifier.test(name)) return 1.2;
   const sample = table.rows.slice(0, 50).map(({ cells }) => read[1](cells[pair.new] ?? null));
   if (sample.some((value) => typeof value === "number")) return 0.7;

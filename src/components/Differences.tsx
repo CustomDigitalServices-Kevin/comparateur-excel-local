@@ -4,7 +4,7 @@ import { rowsAbove, unnamedColumns } from "../ui/describe";
 import { looksLike, reveal, show } from "../ui/show";
 import type { Compare } from "../ui/useCompare";
 import { Notices } from "./Notices";
-import type { Cell } from "../core/model";
+import { type Cell, sides } from "../core/model";
 import type { Change, Filter, Item, PairingInfo, Report } from "../workers/protocol";
 
 const filters: readonly Filter[] = ["all", "modified", "added", "removed", "unchanged"];
@@ -163,6 +163,7 @@ export function Differences({ compare, report, pairing }: Props) {
   const { counts, rows, skipped, page } = report;
   const n = (value: number) => value.toLocaleString(language);
   const names = compare.keys.map((key) => pairing.shared[key] ?? "").join(" · ");
+  const manySheets = sides.some((side) => (compare[side]?.sheets.length ?? 0) > 1);
   const none = counts.modified + counts.added + counts.removed === 0;
   return (
     <section data-testid="result">
@@ -206,6 +207,7 @@ export function Differences({ compare, report, pairing }: Props) {
             : skipped.old + skipped.new > 0
               ? t.result.identicalButSkipped
               : t.result.identical}
+          {page.filter === "all" && manySheets && " " + t.result.otherSheets}
         </p>
       )}
       <Pager compare={compare} report={report} />
