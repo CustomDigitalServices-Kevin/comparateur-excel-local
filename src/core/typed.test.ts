@@ -75,3 +75,15 @@ test("a very long text is refused at once", () => {
   expect(splitUnit("1" + " ".repeat(300_000) + "x")).toBeNull();
   expect(performance.now() - start).toBeLessThan(200);
 });
+
+it.each<[Cell, string, boolean]>([
+  [n(100, '#,##0.00 "DH"'), "100,00 €", false],
+  [n(100, '#,##0.00 "DH"'), "100,00 DH", true],
+  [n(100, "[$CA$-1009]0.00"), "$100.00", false],
+  [n(100, '0" kg"'), "100 kg", true],
+  [n(0.75, "h:mm AM/PM"), "6:00 PM", true],
+  [n(0, "h:mm AM/PM"), "12:00 AM", true],
+  [n(0.75, "h:mm AM/PM"), "6:00 AM", false],
+])("%j against %s: %s", (cell, text, expected) => {
+  expect(same(cell, text)).toBe(expected);
+});

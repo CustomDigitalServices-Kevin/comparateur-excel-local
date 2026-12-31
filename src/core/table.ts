@@ -13,6 +13,8 @@ export interface Table {
   /** Rows below the header, without the blank ones. */
   rows: Row[];
   blankRows: number;
+  /** Rows above the header that hold several values: a title has one. They are not compared. */
+  above: number[];
   /** Letters of the columns that hold values below an empty header. They are not compared. */
   unnamed: string[];
   /** Header names found several times. The next ones get a number. */
@@ -92,18 +94,34 @@ function looksLikeData(row: Row, below: Row[]) {
 }
 
 /**
- * The first row that is nearly as wide as the widest of the first ones: titles are narrower.
- * When that row looks like the data below it, the header may just miss a few names: the row above
- * is then preferred if it has at least two names, for half of the columns.
+ * Number of filled cells of most rows, wide rows counting more than narrow ones. A remark beside
+ * one row does not make a table wider.
+ */
+function usualWidth(rows: Row[]) {
+  const weights = new Map<number, number>();
+  for (const row of rows) {
+    const width = filled(row);
+    weights.set(width, (weights.get(width) ?? 0) + width ** 2);
+  }
+  const [[width] = [0]] = [...weights].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+  return width;
+}
+
+/**
+ * The first row that is nearly as wide as the usual ones: titles are narrower. When that row looks
+ * like the data below it, the header may just miss a few names: go up while the row above has at
+ * least two values, for half of the columns.
  */
 export function guessHeader(rows: Row[]) {
   const first = rows.filter(filled).slice(0, 20);
-  const widest = Math.max(0, ...first.map(filled));
-  const index = first.findIndex((row) => filled(row) >= widest * 0.8);
-  const [found, above] = [first[index], first[index - 1]];
-  const isHeader = above && !holdsNumber(above) && filled(above) >= Math.max(2, widest / 2);
-  const data = found && isHeader && looksLikeData(found, first.slice(index + 1));
-  return (data ? above : found)?.line ?? 1;
+  const width = usualWidth(first);
+  let index = first.findIndex((row) => filled(row) >= width * 0.8);
+  for (; index > 0; index--) {
+    const [found, above] = [first[index], first[index - 1]];
+    if (!found || !above || filled(above) < Math.max(2, width / 2)) break;
+    if (!looksLikeData(found, first.slice(index + 1))) break;
+  }
+  return first[index]?.line ?? 1;
 }
 
 function uniqueName(name: string, used: Set<string>) {
@@ -124,6 +142,7 @@ export function buildTable(grid: Grid, headerLine = guessHeader(grid.rows)): Tab
     columns: [],
     rows,
     blankRows: below.length - rows.length,
+    above: grid.rows.slice(0, start).flatMap((row) => (filled(row) > 1 ? [row.line] : [])),
     unnamed: [],
     repeated: [],
   };
@@ -146,6 +165,7 @@ export function buildTable(grid: Grid, headerLine = guessHeader(grid.rows)): Tab
 const loose = (name: string) =>
   name
     .normalize("NFD")
+    .replace(/(^|\s)-(?=\d)/g, "$1−")
     // "1.5" and "15" are two names: a mark between two digits counts.
     .replace(/\p{M}|(?<!\d)[\s._:*'’-]+|[\s._:*'’-]+(?!\d)/gu, "")
     .toLowerCase();

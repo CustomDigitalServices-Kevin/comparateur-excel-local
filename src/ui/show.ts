@@ -1,4 +1,4 @@
-import { fromSerial, kindOf } from "../core/formats";
+import { fromSerial, kindOf, unitOf } from "../core/formats";
 import type { Cell } from "../core/model";
 import type { Language } from "../i18n/language";
 
@@ -29,10 +29,12 @@ function numberText(value: number, format: string | undefined, language: Languag
         : date + " " + clock(value % 1, false);
     }
   }
-  return value.toLocaleString(locale, {
+  const text = value.toLocaleString(locale, {
     maximumSignificantDigits: 15,
     ...(kind === "percent" ? { style: "percent" } : {}),
   });
+  const unit = unitOf(format);
+  return unit ? text + "\u00a0" + unit : text;
 }
 
 /** Text of a cell for a reader, or an empty string. */

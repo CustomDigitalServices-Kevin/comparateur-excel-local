@@ -6,7 +6,7 @@ import {
   readersOf,
   type Unsure,
 } from "./canonical";
-import { kindOf } from "./formats";
+import { isDated, kindOf, unitOf } from "./formats";
 import type { Cell, Row } from "./model";
 import type { Pair, Pairing, Table } from "./table";
 import { isSameWriting, isWritingOf } from "./typed";
@@ -159,6 +159,9 @@ class RowComparer {
     const { pair, read, written } = column;
     if (before === after) return false;
     if (before?.t === "n" && after?.t === "n") {
+      const units = [unitOf(before.z), unitOf(after.z)];
+      if (units[0] && units[1] && units[0] !== units[1]) return true;
+      if (isDated(before.z) && isDated(after.z)) return read[0](before) !== read[1](after);
       if (read[0]({ t: "n", v: before.v }) !== read[1]({ t: "n", v: after.v })) return true;
       if (isTimed(before.z) !== isTimed(after.z)) note(this.retyped, pair.name, before, after);
       return false;

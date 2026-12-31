@@ -1,13 +1,11 @@
 import type { Reader } from "./canonical";
-import { kindOf } from "./formats";
+import { kindOf, unitName, unitOf } from "./formats";
 import type { Cell } from "./model";
 
 type Text = Extract<Cell, { t: "s" }>;
 
 const currency = "(?:[€$£¥]|EUR|USD|GBP|CHF|CAD)";
 const amount = new RegExp(`^(-?)\\s*(${currency})?\\s*(-?\\d[^%]*?)\\s*(${currency}|%)?$`, "u");
-const signs: Record<string, string> = { "€": "EUR", $: "USD", "£": "GBP" };
-const nameOf = (unit: string) => signs[unit] ?? unit;
 const words = new Map([
   ["VRAI", true],
   ["TRUE", true],
@@ -26,18 +24,21 @@ export function splitUnit(text: string) {
   return { number: minus + number, unit };
 }
 
-/** Currency named by a number format, or null. "$-40C" is a language, not a dollar. */
-function currencyOf(format = "") {
-  const plain = format.replace(/\[\$-[^\]]*\]/g, "").replace(/\[\$([^\]-]*)[^\]]*\]/g, "$1");
-  const found = new RegExp(currency, "u").exec(plain)?.[0];
-  return found ? nameOf(found) : null;
+/** Splits "100 kg" for a cell whose format prints "kg". */
+function splitKnown(text: string, unit: string | null) {
+  if (!unit) return null;
+  if (text.endsWith(unit)) return { number: text.slice(0, -unit.length).trim(), unit };
+  return text.startsWith(unit) ? { number: text.slice(unit.length).trim(), unit } : null;
 }
 
-/** Seconds of "9:30" or "36:00:00", or null. */
+/** Seconds of "9:30", "6:00 PM" or "36:00:00", or null. */
 function clock(text: string) {
-  const [, h, m, s = "0"] = /^(\d{1,4}):(\d{2})(?::(\d{2}))?$/.exec(text) ?? [];
+  const [, h, m, s = "0", half] =
+    /^(\d{1,4}):(\d{2})(?::(\d{2}))?(?:\s?([AP])M)?$/iu.exec(text) ?? [];
   if (h === undefined || Number(m) > 59 || Number(s) > 59) return null;
-  return Number(h) * 3600 + Number(m) * 60 + Number(s);
+  if (half && (Number(h) < 1 || Number(h) > 12)) return null;
+  const hours = half ? (Number(h) % 12) + (half.toUpperCase() === "P" ? 12 : 0) : Number(h);
+  return hours * 3600 + Number(m) * 60 + Number(s);
 }
 
 /** True for "VRAI" and "TRUE", "7,68 €" and "€7.68", "9:01" and "09:01". */
@@ -48,7 +49,7 @@ export function isSameWriting(a: Text, b: Text, [readA, readB]: [Reader, Reader]
   const time = clock(before);
   if (time !== null) return time === clock(after);
   const [left, right] = [splitUnit(before), splitUnit(after)];
-  if (!left || !right || nameOf(left.unit) !== nameOf(right.unit)) return false;
+  if (!left || !right || unitName(left.unit) !== unitName(right.unit)) return false;
   const number = readA({ t: "s", v: left.number });
   return typeof number === "number" && number === readB({ t: "s", v: right.number });
 }
@@ -63,13 +64,13 @@ export function isWritingOf(cell: Cell, { v }: Text, readText: Reader): boolean 
   if (cell?.t !== "n") return false;
   const kind = kindOf(cell.z);
   if (kind === "time" || kind === "duration") return Math.round(cell.v * 86_400) === clock(text);
-  const parts = splitUnit(text);
+  const unit = unitOf(cell.z);
+  const parts = splitKnown(text, unit) ?? splitUnit(text);
   if (!parts || kind === "date" || kind === "datetime") return false;
   const number = readText({ t: "s", v: parts.number });
   if (typeof number !== "number") return false;
   if (parts.unit === "%") return Number((number / 100).toPrecision(15)) === readNumber(cell.v);
-  const known = currencyOf(cell.z);
-  return (known === null || known === nameOf(parts.unit)) && number === readNumber(cell.v);
+  return (unit === null || unit === unitName(parts.unit)) && number === readNumber(cell.v);
 }
 
 const readNumber = (value: number) => Number(value.toPrecision(15));

@@ -8,11 +8,19 @@ export function describe({ code, details }: Failure, t: Messages) {
   return fill(t.errors[code], { detail, excerpt });
 }
 
-/** Columns that hold values below an empty header, with their file. */
-export function uncomparedColumns(info: Record<Side, SideInfo | null>, t: Messages) {
-  return sides.flatMap((side) =>
-    (info[side]?.table?.unnamed ?? []).map((name) =>
-      fill(t.exports.columnOf, { file: t.files[side], name }),
-    ),
-  );
+/** Columns without a header and filled rows above the header, with their file. */
+export function uncompared(info: Record<Side, SideInfo | null>, t: Messages) {
+  return sides.flatMap((side) => {
+    const { above, unnamed = [] } = info[side]?.table ?? {};
+    const file = t.files[side];
+    const rows = above && {
+      n: String(above.count),
+      first: String(above.first),
+      last: String(above.last),
+    };
+    return [
+      ...(rows ? [fill(t.exports.rowsOf, { file, ...rows })] : []),
+      ...unnamed.map((name) => fill(t.exports.columnOf, { file, name })),
+    ];
+  });
 }

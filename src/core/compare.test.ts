@@ -252,3 +252,43 @@ test("announces a date that became a plain number, and never merges huge numbers
   );
   expect(huge.counts.modified).toBe(2);
 });
+
+test("two currencies are a change, one instant written by two programs is not", () => {
+  const table = (...cells: Value[]): Value[][] => [
+    ["Ref", ...cells.map((_, i) => "c" + String(i))],
+    ["A", ...cells],
+  ];
+  const price = (z: string) => table({ v: 100, z });
+  const modified = (a: Value[][], b: Value[][]) => compare(a, b).counts.modified;
+  expect(modified(price('#,##0.00 "€"'), price("[$$-409]#,##0.00"))).toBe(1);
+  expect(modified(price('#,##0.00 "€"'), price("[$€-40C] 0"))).toBe(0);
+  expect(modified(price('#,##0.00 "€"'), price("0.00"))).toBe(0);
+  const instant = table({ v: 46030.69622685185, z: "dd/mm/yyyy hh:mm:ss" });
+  expect(modified(instant, table("08/01/2026 16:42:34", "x"))).toBe(1);
+  const texts = [
+    ["Ref", "c0"],
+    ["A", "08/01/2026 16:42:34"],
+    ["B", "25/12/2025"],
+  ];
+  expect(compare(instant, texts).list[0]).toEqual(["unchanged", 2, 2]);
+  const second = (n: number) => table({ v: 46030 + n / 86_400, z: "dd/mm/yyyy hh:mm:ss" });
+  expect(modified(second(1), second(2))).toBe(1);
+});
+
+test("reads the short years of a CSV", () => {
+  const typed = [
+    ["Ref", "D"],
+    ["A", new Date("2025-12-09")],
+    ["B", new Date("1998-05-25")],
+  ];
+  const result = compare(typed, [
+    ["Ref", "D"],
+    ["A", "09/12/25"],
+    ["B", "25/05/98"],
+  ]);
+  expect(result.counts.unchanged).toBe(2);
+  // A reference made of two digits is no date.
+  expect(
+    compare([["Ref"], ["10-12-25"], ["30-12-25"]], [["Ref"], ["10.12.25"]]).counts,
+  ).toMatchObject({ added: 1, removed: 2 });
+});

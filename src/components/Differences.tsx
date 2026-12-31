@@ -1,6 +1,6 @@
 import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
-import { uncomparedColumns } from "../ui/describe";
+import { uncompared } from "../ui/describe";
 import { looksLike, reveal, show } from "../ui/show";
 import type { Compare } from "../ui/useCompare";
 import { Notices } from "./Notices";
@@ -179,7 +179,7 @@ export function Differences({ compare, report, pairing }: Props) {
           skippedNew: n(skipped.new),
         })}
       </p>
-      <Notices report={report} uncompared={uncomparedColumns(compare, t)} />
+      <Notices report={report} uncompared={uncompared(compare, t)} />
       {pairing.added.length > 0 && (
         <p className="columns" data-testid="columns-added">
           {fill(t.result.addedColumns, { names: pairing.added.join(", ") })}

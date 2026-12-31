@@ -116,12 +116,18 @@ export function reportOf(result: Result): Report {
   };
 }
 
+function above(lines: number[]) {
+  const [first, last] = [lines[0], lines.at(-1)];
+  return first === undefined || last === undefined ? null : { first, last, count: lines.length };
+}
+
 export function tableInfo(table: Table, grid: Grid): TableInfo {
   return {
     headerLine: table.headerLine,
     rows: table.rows.length,
     columns: table.columns.length,
     blankRows: table.blankRows,
+    above: above(table.above),
     unnamed: table.unnamed,
     repeated: table.repeated,
     missingFormulas: grid.missingFormulas,

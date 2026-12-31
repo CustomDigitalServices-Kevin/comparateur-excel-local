@@ -270,3 +270,25 @@ test("suggests a key of two columns", async ({ page }) => {
   await expect(page.getByTestId("key-1")).toHaveValue("1");
   expect(await counters(page)).toEqual([5, 0, 0, 19]);
 });
+
+test("a remark beside a row hides nothing, and rows left above the headers are announced", async ({
+  page,
+}) => {
+  await openApp(page, "fr");
+  const table = (price: string) =>
+    csv("Ref;Nom;Prix", "A1;Vis;" + price, "A2;Clou;2", "A3;Ecrou;3;à revoir", "A4;Ro;4");
+  await load(page, "old", "a.csv", table("1"));
+  await load(page, "new", "b.csv", table("99"));
+  expect(await counters(page)).toEqual([1, 0, 0, 3]);
+  await page.getByTestId("header-old").fill("3");
+  await page.getByTestId("header-old").press("Enter");
+  await idle(page);
+  await page.getByTestId("header-new").fill("3");
+  await page.getByTestId("header-new").press("Enter");
+  await idle(page);
+  await expect(page.getByTestId("uncompared")).toContainText(
+    "Ancienne version, 2 lignes remplies au-dessus des en-têtes (lignes 1 à 2)",
+  );
+  await accessible(page);
+  await fits(page);
+});

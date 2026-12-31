@@ -2,7 +2,7 @@ import type { Side } from "../core/model";
 import { useLocale } from "../i18n/context";
 import { fill } from "../i18n/fill";
 import type { Compare } from "../ui/useCompare";
-import { uncomparedColumns } from "../ui/describe";
+import { uncompared } from "../ui/describe";
 import type { ExportTexts } from "../workers/protocol";
 
 export function ExportPanel({ compare }: { compare: Compare }) {
@@ -29,7 +29,7 @@ export function ExportPanel({ compare }: { compare: Compare }) {
       labels: t.workbook,
       sources: { old: source("old"), new: source("new") },
       options: [rule("trim"), rule("ignoreCase"), rule("readText"), ...readings].join(". "),
-      uncompared: uncomparedColumns(compare, t),
+      uncompared: uncompared(compare, t),
       name: t.exports.file + "-" + (compare.new?.name ?? "").replace(/\.[^.]+$/, ""),
     };
   }

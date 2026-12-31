@@ -74,7 +74,7 @@ export const fr = {
     identicalButSkipped:
       "Aucune différence entre les lignes comparées, mais d'autres n'ont pas pu l'être : voyez les clés à vérifier.",
     uncompared:
-      "Des colonnes contiennent des valeurs sous un en-tête vide et ne sont pas comparées. Vérifiez la ligne des en-têtes à l'étape 1. {names}.",
+      "Laissé hors de la comparaison : {names}. Vérifiez la ligne des en-têtes à l'étape 1.",
     identical: "Aucune différence entre les lignes comparées.",
     nothing: "Aucune ligne dans cette catégorie.",
     removedColumns: "Colonnes supprimées : {names}.",
@@ -121,7 +121,8 @@ export const fr = {
     yes: "oui",
     no: "non",
     sheetOf: "{name}, feuille {sheet}",
-    columnOf: "{file}, colonne {name}",
+    columnOf: "{file}, colonne {name} sans en-tête",
+    rowsOf: "{file}, {n} lignes remplies au-dessus des en-têtes (lignes {first} à {last})",
   },
   workbook: {
     sheets: {
@@ -152,7 +153,7 @@ export const fr = {
     key: "Clé",
     removedColumns: "Colonnes supprimées",
     addedColumns: "Colonnes ajoutées",
-    uncomparedColumns: "Colonnes sans en-tête, non comparées",
+    uncomparedColumns: "Hors de la comparaison",
     skippedOld: "Non comparée, ancien fichier",
     skippedNew: "Non comparée, nouveau fichier",
     rewritten: "Même valeur, écriture différente",

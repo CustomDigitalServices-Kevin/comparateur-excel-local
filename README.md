@@ -18,7 +18,7 @@ gratuit et distribué sous [licence MIT](LICENSE).
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ordre des lignes et des colonnes  | Sans effet. Les colonnes sont appariées par leur en-tête, sans tenir compte des majuscules, des accents ni de la ponctuation                                                                    |
 | Clé dupliquée ou vide             | Toutes les lignes concernées, des deux côtés, sont mises à part avec leurs numéros. Une clé de plusieurs colonnes est vide si toutes le sont                                                    |
-| Nombres                           | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas                                                                                    |
+| Nombres                           | Comparés par valeur sur 15 chiffres significatifs, la précision d'Excel. Le format d'affichage ne compte pas, sauf deux monnaies ou unités différentes, comme 100 € et 100 $                    |
 | Dates                             | Comparées par valeur, y compris entre un classeur 1900 et un classeur 1904                                                                                                                      |
 | Nombre ou date stocké en texte    | Égal à la même valeur (option active par défaut). « 00127 », « 12 kg » et les nombres de plus de 15 chiffres restent des textes. Une date en texte n'égale jamais un nombre sans format de date |
 | « 1,234 » ou « 02/01/2026 »       | Lu selon la notation prouvée par une autre valeur de la même colonne, dans le même fichier. Sans preuve, le texte reste un texte et la page vous demande comment le lire                        |
@@ -46,7 +46,8 @@ interdit les connexions réseau. Seule la langue de l'interface est mémorisée,
 - Une formule enregistrée sans résultat est lue comme vide, avec un avertissement.
 - Un CSV contient les valeurs telles qu'Excel les affiche : un prix de 4,456 affiché 4,46 € apparaît donc comme
   modifié face au classeur.
-- La clé proposée est une estimation, faite sur les 20 premières colonnes communes : vérifiez-la.
+- La ligne des en-têtes et la clé proposées sont des estimations : vérifiez-les. La page annonce les lignes remplies
+  au-dessus des en-têtes et les colonnes sans en-tête, qui ne sont pas comparées.
 - L'encodage et le séparateur d'un CSV sont devinés. Une première ligne `sep=;` impose le séparateur.
 - Un texte de plus de 32 767 caractères est coupé dans l'export et marqué `[...]`. Le résumé et la page disent où.
 - Dans l'export, les dates prennent le format court de votre Excel. Un texte qui commence par `=`, `+`,
@@ -74,8 +75,7 @@ Compare two versions of a price list, an inventory or an export in your browser.
 4. Download the colored workbook: summary, full comparison, list of modified cells, keys to check.
 
 The order of rows and columns has no effect. Every row with a duplicate or empty key is set aside on both
-sides with its row number. Numbers are compared by value on 15 significant digits, dates by value across
-the 1900 and 1904 calendars. A number or a date stored as text equals the same value (option on by
+sides with its row number. Numbers are compared by value on 15 significant digits, whatever their format unless it prints another currency or unit, dates by value across the 1900 and 1904 calendars. A number or a date stored as text equals the same value (option on by
 default), but "00127" stays text, and a date in text never equals a number without a date format. "1,234" and
 "02/01/2026" are read with the notation proven by another value of the same column in the same file. Without
 proof they stay text and the page asks you how to read them. Equal values written differently, such as "1.1"
@@ -96,7 +96,8 @@ Only the interface language is stored, in `localStorage`.
 - A formula saved without a result is read as empty, with a warning.
 - A CSV holds the values as Excel shows them: a price of 4.456 shown as €4.46 is reported as modified against
   the workbook.
-- The suggested key is an estimate made on the first 20 shared columns: check it.
+- The suggested header row and key are estimates: check them. The page announces the filled rows above the headers
+  and the columns without a header, which are not compared.
 - The encoding and separator of a CSV are guessed. A first line `sep=;` sets the separator.
 - A text above 32,767 characters is cut in the export and marked `[...]`. The summary and the page tell where.
 - Exported dates use the short format of your Excel. A text that starts with `=`, `+`, `-`, `@` or a digit

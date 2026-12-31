@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { toGrid, toTable } from "../test/tables";
+import { toGrid, toTable, type Value } from "../test/tables";
 import { buildTable, columnLetter, pairColumns } from "./table";
 
 test("names the columns as Excel does", () => {
@@ -141,4 +141,40 @@ test("keeps a header of texts that misses several names", () => {
 test("does not mix up Rate 1.5 and Rate 15", () => {
   const { shared } = pairColumns(toTable([["Rate 1.5"], [1]]), toTable([["Rate 15"], [1]]));
   expect(shared).toEqual([]);
+});
+
+test("a remark beside some rows never turns a data row into the header", () => {
+  const header = ["Ref", "Name", "Price"];
+  const rows = Array.from({ length: 40 }, (_, i): Value[] => ["A" + String(i), "n", i]);
+  const noted = (...lines: number[]) => [
+    header,
+    ...rows.map((row, i) => (lines.includes(i) ? [...row, "check"] : row)),
+  ];
+  for (const lines of [[0], [2], [18], [1, 2, 3], Array.from({ length: 18 }, (_, i) => i + 1)]) {
+    expect(toTable(noted(...lines)).headerLine, String(lines)).toBe(1);
+  }
+  expect(toTable(noted(2).slice(0, 5)).headerLine).toBe(1);
+  expect(
+    toTable([
+      ["Ref", "P"],
+      ["A", 1],
+      ["B", 2, "note"],
+      ["C", 3],
+    ]).headerLine,
+  ).toBe(1);
+});
+
+test("reports the filled rows above the header, but not the titles", () => {
+  const second = [
+    ["Ref", "Name", "City", "Phone"],
+    ["a", "b", "c", "d"],
+    ["e", "f", "g", "h"],
+  ];
+  const table = toTable([["Title"], ["Ref", "Price"], ["A", 1], ["B", 2], [null], ...second]);
+  expect([table.headerLine, table.above]).toEqual([6, [2, 3, 4]]);
+  expect(toTable([["Title"], ...second]).above).toEqual([]);
+});
+
+test("a minus sign in a header counts", () => {
+  expect(pairColumns(toTable([["T -5"], [1]]), toTable([["T 5"], [1]])).shared).toEqual([]);
 });

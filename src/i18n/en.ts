@@ -75,8 +75,7 @@ export const en: Dictionary<typeof fr> = {
       "Cells with the same value but another type (number, date or text), counted as unchanged: {n}. Example, {column}: {old} → {new}.",
     identicalButSkipped:
       "No difference between the compared rows, but others could not be compared: see the keys to check.",
-    uncompared:
-      "Some columns hold values below an empty header and are not compared. Check the header row in step 1. {names}.",
+    uncompared: "Left out of the comparison: {names}. Check the header row in step 1.",
     identical: "No difference between the compared rows.",
     nothing: "No row in this category.",
     removedColumns: "Columns removed: {names}.",
@@ -123,7 +122,8 @@ export const en: Dictionary<typeof fr> = {
     yes: "yes",
     no: "no",
     sheetOf: "{name}, sheet {sheet}",
-    columnOf: "{file}, column {name}",
+    columnOf: "{file}, column {name} without a header",
+    rowsOf: "{file}, {n} filled rows above the headers (rows {first} to {last})",
   },
   workbook: {
     sheets: {
@@ -154,7 +154,7 @@ export const en: Dictionary<typeof fr> = {
     key: "Key",
     removedColumns: "Columns removed",
     addedColumns: "Columns added",
-    uncomparedColumns: "Columns without a header, not compared",
+    uncomparedColumns: "Left out of the comparison",
     skippedOld: "Not compared, old file",
     skippedNew: "Not compared, new file",
     rewritten: "Same value, written differently",

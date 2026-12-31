@@ -31,6 +31,39 @@ export function kindOf(format: string | undefined): Kind {
   return kind;
 }
 
+const units = new Map<string, string | null>();
+const names: Record<string, string> = { EUR: "€", USD: "$", GBP: "£" };
+
+/** One name for "EUR" and "€". */
+export const unitName = (unit: string) => names[unit.toUpperCase()] ?? unit;
+
+function findUnit(format: string) {
+  const plain = format.replace(/\[\$([^\]-]*)[^\]]*\]/g, '"$1"').replace(/_.|\*.|\[[^\]]*\]/g, "");
+  let text = "";
+  // Quoted and escaped characters are printed as they are: a semicolon there ends nothing.
+  for (const [part, quoted, escaped] of plain.matchAll(/"([^"]*)"|\\(.)|[^"\\]/g)) {
+    if (part === ";") break;
+    text += quoted ?? escaped ?? part.replace(/[0#?.,/%@+Ee-]/, "");
+  }
+  const unit = text.replace(/[\s()'-]/gu, "");
+  return unit && !/^general$/i.test(format) ? unitName(unit) : null;
+}
+
+/** Currency or unit that a number format prints beside the number, or null. */
+export function unitOf(format: string | undefined) {
+  if (!format || !["number", "percent"].includes(kindOf(format))) return null;
+  let unit = units.get(format);
+  if (unit === undefined) {
+    if (units.size > 5000) units.clear();
+    unit = findUnit(format);
+    units.set(format, unit);
+  }
+  return unit;
+}
+
+export const isDated = (format: string | undefined) =>
+  ["date", "datetime"].includes(kindOf(format));
+
 /** Serial number in the 1900 calendar, which holds a day that never existed: February 29, 1900. */
 export function toSerial(time: number) {
   const serial = time / day + 25_568;

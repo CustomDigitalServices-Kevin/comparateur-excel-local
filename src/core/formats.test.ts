@@ -1,5 +1,5 @@
 import { expect, it, test } from "vitest";
-import { fromSerial, kindOf, numberCell, toSerial } from "./formats";
+import { fromSerial, kindOf, numberCell, toSerial, unitOf } from "./formats";
 
 it.each([
   [undefined, "number"],
@@ -42,4 +42,24 @@ test("moves only the dates of the 1904 calendar", () => {
   expect(numberCell(1, "m/d/yy", true)).toEqual({ t: "n", v: 1463, z: "m/d/yy" });
   expect(numberCell(1, "[h]:mm", true)).toEqual({ t: "n", v: 1, z: "[h]:mm" });
   expect(numberCell(1, "General", true)).toEqual({ t: "n", v: 1 });
+});
+
+it.each([
+  ['#,##0.00 "€"', "€"],
+  ["#,##0.00\\ [$€-40C]", "€"],
+  ["[$$-409]#,##0.00", "$"],
+  ["[$CA$-1009]#,##0.00", "CA$"],
+  ["[$kr-41D] 0.00", "kr"],
+  ['_-* #,##0.00\\ "DH"_-;-* #,##0.00\\ "DH"_-;_-* "-"??\\ "DH"_-;_-@_-', "DH"],
+  ['0.0" EUR"', "€"],
+  ['# ##0" kg"', "kg"],
+  ["$#,##0", "$"],
+  ["0.00", null],
+  ["General", null],
+  ["0.00E+00", null],
+  ["[Red]0.0%;(0)", null],
+  ["dd/mm/yyyy", null],
+  [undefined, null],
+])("the format %s prints %s", (format, unit) => {
+  expect(unitOf(format)).toBe(unit);
 });

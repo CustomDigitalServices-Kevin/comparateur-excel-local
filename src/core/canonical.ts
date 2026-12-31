@@ -1,4 +1,4 @@
-import { kindOf, toSerial } from "./formats";
+import { isDated, toSerial } from "./formats";
 import { limits } from "./limits";
 import type { Cell } from "./model";
 import { splitUnit } from "./typed";
@@ -49,7 +49,7 @@ export interface Unsure {
 
 const clock = "(?:[ T](\\d{1,2}):(\\d{2})(?::(\\d{2}(?:\\.\\d+)?))?)?$";
 const iso = new RegExp("^(\\d{4})[-/](\\d{1,2})[-/](\\d{1,2})" + clock);
-const local = new RegExp("^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4})" + clock);
+const local = new RegExp("^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|(?<=/)\\d{2})" + clock);
 
 /** Excel keeps 15 digits, so 0.1 + 0.2 and 0.3 are the same number. */
 function round(value: number) {
@@ -58,7 +58,9 @@ function round(value: number) {
 }
 
 /** A date never equals a plain number: 45000 is not March 15, 2023 unless its cell is a date. */
-const dated = (value: number) => "\u0001" + String(value);
+const dated = (value: number) =>
+  // Programs do not write the same last digits for one instant: a millisecond settles it.
+  "\u0001" + String(Math.round(value * 86_400_000) / 86_400_000);
 export const isDate = (value: string) => value.startsWith("\u0001");
 
 function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
@@ -68,7 +70,7 @@ function serial(y: string, m: string, d: string, h = "0", min = "0", s = "0") {
   const time = Date.UTC(year, month - 1, date);
   const back = new Date(time);
   if (back.getUTCMonth() !== month - 1 || back.getUTCDate() !== date) return null;
-  return dated(round(toSerial(time) + (hours * 3600 + minutes * 60 + seconds) / 86_400));
+  return dated(toSerial(time) + (hours * 3600 + minutes * 60 + seconds) / 86_400);
 }
 
 function readDate(text: string, order: Order | null) {
@@ -79,7 +81,9 @@ function readDate(text: string, order: Order | null) {
   }
   const match = local.exec(text);
   if (!match) return null;
-  const [, a = "", , b = "", y = "", ...time] = match;
+  const [, a = "", , b = "", short = "", ...time] = match;
+  // Excel reads the years 00 to 29 after 2000.
+  const y = short.length === 4 ? short : (short < "30" ? "20" : "19") + short;
   // 05/05/2026 reads the same way in both orders.
   if (Number(a) !== Number(b) && !order) return null;
   return order === "MDY" ? serial(y, a, b, ...time) : serial(y, b, a, ...time);
@@ -160,10 +164,7 @@ const isPlain = (text: string, value: Canonical) => text.replace(",", ".") === S
 function reader(options: Options, notation: Notation, exact = false): Reader {
   return (cell) => {
     if (!cell) return null;
-    if (cell.t === "n") {
-      const kind = kindOf(cell.z);
-      return kind === "date" || kind === "datetime" ? dated(round(cell.v)) : round(cell.v);
-    }
+    if (cell.t === "n") return isDated(cell.z) ? dated(cell.v) : round(cell.v);
     if (cell.t === "b") return cell.v;
     const text = options.trim ? cell.v.trim() : cell.v;
     if (!text) return null;
