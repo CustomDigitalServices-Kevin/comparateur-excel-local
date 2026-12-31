@@ -84,6 +84,7 @@ export const fr = {
     nothing: "Aucune ligne dans cette catégorie.",
     removedColumns: "Colonnes supprimées : {names}.",
     addedColumns: "Colonnes ajoutées : {names}.",
+    renamedColumn: "« {old} » → « {name} »",
     renamedColumns: "Colonnes rapprochées malgré un en-tête écrit autrement : {names}.",
     status: "État",
     lines: "Ligne",

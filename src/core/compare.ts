@@ -77,23 +77,23 @@ export function columnReaders(
 
 /**
  * Readers of a key column. "12.1" and "12.10" are one number but two references: when reading the
- * numbers merges keys that are written differently in one file, such texts stay texts. When the
- * other file holds texts, 127 shown as 00127 is read as it is shown.
+ * numbers merges keys that are written differently in one file, such texts stay texts. 127 shown as
+ * 00127 is read as it is shown when the text 00127 is there too, in one file or the other.
  */
 export function keyReaders(old: Table, next: Table, readers: ColumnReaders) {
   const { pair } = readers;
-  const hasText = (rows: Row[], index: number) => rows.some(({ cells }) => cells[index]?.t === "s");
+  const texts = new Set<string>();
+  for (const cells of [column(old.rows, pair.old), column(next.rows, pair.new)]) {
+    for (const cell of cells) if (cell?.t === "s") texts.add(cell.v.trim());
+  }
   const shown =
     (reader: Reader): Reader =>
     (cell) => {
       const code = padded(cell);
-      return reader(code?.startsWith("0") ? { t: "s", v: code } : cell);
+      const isText = code !== null && code.startsWith("0") && texts.has(code);
+      return reader(isText ? { t: "s", v: code } : cell);
     };
-  const texts = [hasText(next.rows, pair.new), hasText(old.rows, pair.old)] as const;
-  const asShown = ([a, b]: readonly [Reader, Reader]): [Reader, Reader] => [
-    texts[0] ? shown(a) : a,
-    texts[1] ? shown(b) : b,
-  ];
+  const asShown = ([a, b]: readonly [Reader, Reader]): [Reader, Reader] => [shown(a), shown(b)];
   const [read, exact] = [asShown(readers.read), asShown(readers.exact)];
   const merges = (rows: Row[], index: number, side: 0 | 1) => {
     const [values, texts] = [new Set<Canonical>(), new Set<Canonical>()];

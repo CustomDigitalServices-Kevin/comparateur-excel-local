@@ -194,7 +194,9 @@ export function Differences({ compare, report, pairing }: Props) {
       {pairing.renamed.length > 0 && (
         <p className="columns" data-testid="columns-renamed">
           {fill(t.result.renamedColumns, {
-            names: pairing.renamed.map(([old, name]) => old + " → " + name).join(", "),
+            names: pairing.renamed
+              .map(([old, name]) => fill(t.result.renamedColumn, { old, name }))
+              .join(", "),
           })}
         </p>
       )}
